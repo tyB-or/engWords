@@ -229,12 +229,17 @@ document.addEventListener('keydown', e => {
   if (current && e.ctrlKey && e.key.toLowerCase() === 'p') { e.preventDefault(); speak(current.word); return; }
   if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, [role=combobox]')) return;
   if (e.key === '/' || e.code === 'Slash' && !e.shiftKey) { if (find.offsetParent) { e.preventDefault(); find.focus(); } return; }
+  // 顶栏的“继续学习”，每个页面都能用。光标停在别的按钮上时，回车是按那个按钮；停在当前页的导航上不算
+  if (e.key === 'Enter') {
+    const go = document.querySelector('#today .main'), on = e.target.closest('a, button, summary');
+    if (!e.repeat && location.hash !== '#/study' && go && go.offsetParent && (!on || on.matches('#nav [aria-current]'))) { e.preventDefault(); location.hash = '#/study'; }
+    return;
+  }
   if (!current) return;
   const hit = sel => { const b = document.querySelector('#main ' + sel); if (!b) return false; e.preventDefault(); b.click(); return true; };
   const digit = /^Digit([1-9])$/.exec(e.code);
   if (digit) { if (!e.repeat && !hit(`[data-spin="${digit[1]}${e.shiftKey ? '-' : '+'}"]`) && current.slots[digit[1] - 1]) toast('这个部件没有别的可换'); return; }
   if (e.key === 'Escape') { hit('[data-close]'); return; }
-  if (e.key === 'Enter') { if (!e.repeat && !e.target.closest('a, button')) { e.preventDefault(); location.hash = '#/study'; } return; }
   if (e.shiftKey) return;
   const k = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : e.code.replace('Key', '').toLowerCase();
   if (k === 'p') { if (!e.repeat) speak(current.word); }
