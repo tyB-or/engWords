@@ -240,6 +240,11 @@ class Library(Base):
         self.assertTrue(set(before) <= set(after))
         self.assertEqual({r[0] for r in set(after) - set(before)}, {word + "#x9"})
         self.assertEqual(db.value("SELECT COUNT(*) FROM log"), log)
+        # 新加的意思还没考过，没有难度：单词情况和各项记录照样能打开
+        row = next(x for x in stats.situation()["words"] if x["word"] == word)
+        self.assertEqual((row["d"], row["due"]), (round(max(r[4] for r in before if r[1] == word), 1), 0))
+        new = [i for i in stats.records(word)["items"] if i["reps"] == 0]
+        self.assertEqual([(i["d"], i["due"]) for i in new], [(None, 0)])
 
     def test_bad_library_is_refused(self):
         f = config.WORDS / "01-第一批.json"

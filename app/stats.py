@@ -178,7 +178,10 @@ def situation():
         ids = library.card_ids(w)
         mine = [c for c in cards.get(w, []) if c["id"] in ids]
         if mine:
-            row.update(d=round(max(c["d"] for c in mine), 1), lapses=sum(c["lapses"] for c in mine))
+            row["lapses"] = sum(c["lapses"] for c in mine)
+            hard = [c["d"] for c in mine if c["d"] is not None]       # 更新词库时新加的意思还没考过，没有难度
+            if hard:
+                row["d"] = round(max(hard), 1)
             if st and st["status"] == "learning":
                 if st["relearn"] is not None:
                     row["state"] = "relearn"
@@ -196,7 +199,7 @@ def records(word):
     cards = {r["id"]: r for r in db.rows("SELECT * FROM cards WHERE word=?", (word,))}
     active = st["status"] == "learning" and st["relearn"] is None
     names = [(s["id"], s["pos"] + " " + s["zh"]) for s in library.core_senses(word)] + [(word + "#spell", "拼写")]
-    items = [{"name": name, "due": c["due"] - today if active else None, "ivl": c["ivl"], "d": round(c["d"], 1), "reps": c["reps"], "lapses": c["lapses"]}
+    items = [{"name": name, "due": c["due"] - today if active else None, "ivl": c["ivl"], "d": None if c["d"] is None else round(c["d"], 1), "reps": c["reps"], "lapses": c["lapses"]}
             for i, name in names for c in [cards.get(i)] if c]
     write = []
     for r in db.rows("SELECT step, COUNT(*) n, SUM(1-ok) wrong FROM log WHERE word=? AND step IN ('dictate','recall') GROUP BY step ORDER BY step", (word,)):

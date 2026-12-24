@@ -121,7 +121,7 @@ export async function progressPage(practice, part = '', live) {
         h('th', { scope: 'row' }, x.step === 'dictate' ? '听写' : '默写'), h('td', { class: 'num keep' }, `${x.n} 次，错 ${x.wrong} 次`), h('td', { class: 'keep' }, x.letters.length > 0 && marked(r.word, x.letters)), h('td', null, slipText(x.letters)))))),
          items.length ? h('table', { class: 'grid items' },
         h('thead', null, h('tr', null, ['项目', '到期', '间隔', '难度', '答过', '遗忘'].map(x => h('th', { scope: 'col' }, x)))),
-        h('tbody', null, items.map(i => h('tr', null, h('th', { scope: 'row' }, i.name), [when(i.due), i.ivl + ' 天', i.d.toFixed(1), i.reps + ' 次', i.lapses + ' 次'].map(x => h('td', { class: 'num keep' }, x))))))
+        h('tbody', null, items.map(i => h('tr', null, h('th', { scope: 'row' }, i.name), [when(i.due), i.d === null ? '—' : i.ivl + ' 天', i.d === null ? '—' : i.d.toFixed(1), i.reps + ' 次', i.lapses + ' 次'].map(x => h('td', { class: 'num keep' }, x))))))
         : h('span', { class: 'muted' }, r.state === 'known' ? '筛词时或手动标为已掌握，没有复习记录。' : '还没有复习记录，学完一组后才有。'))));
       arrow.setAttribute('aria-expanded', 'true');
     } finally { arrow.disabled = false; }
