@@ -1,0 +1,3473 @@
+{
+ "title": "第一批：6 个词根、25 个词",
+ "order": 1,
+ "parts": [
+  {
+   "id": "con-",
+   "kind": "prefix",
+   "main": "con-",
+   "meanings": [
+    "一起",
+    "加强、彻底"
+   ],
+   "variants": [
+    "com-",
+    "col-",
+    "cor-",
+    "co-",
+    "coun-"
+   ],
+   "origin": "拉丁语 com-（一起）",
+   "homo": [
+    {
+     "form": "con",
+     "near": false,
+     "word": true,
+     "senses": [
+      {
+       "pos": "n.",
+       "zh": "骗局；反对的理由；（口语）囚犯"
+      },
+      {
+       "pos": "v.",
+       "zh": "欺骗，诈骗"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "in-1",
+   "kind": "prefix",
+   "main": "in-",
+   "meanings": [
+    "向内、进入",
+    "在…上",
+    "使、加强",
+    "朝、对着"
+   ],
+   "variants": [
+    "im-",
+    "il-",
+    "ir-",
+    "am-",
+    "en-",
+    "indi-"
+   ],
+   "origin": "拉丁语 in（在内、到里面）",
+   "homo": [
+    {
+     "form": "in",
+     "near": true,
+     "word": true,
+     "senses": [
+      {
+       "pos": "prep.",
+       "zh": "在…里，在…期间；用（语言、材料）；穿着；（时间）过…之后"
+      },
+      {
+       "pos": "adv.",
+       "zh": "进入，在里面，在家"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "in-2",
+   "kind": "prefix",
+   "main": "in-",
+   "meanings": [
+    "不"
+   ],
+   "variants": [
+    "im-",
+    "il-",
+    "ir-",
+    "i-",
+    "en-"
+   ],
+   "origin": "拉丁语否定前缀 in-",
+   "homo": [
+    {
+     "form": "in",
+     "near": false,
+     "word": true,
+     "senses": [
+      {
+       "pos": "prep.",
+       "zh": "在…里，在…期间；用（语言、材料）；穿着；（时间）过…之后"
+      },
+      {
+       "pos": "adv.",
+       "zh": "进入，在里面，在家"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ad-",
+   "kind": "prefix",
+   "main": "ad-",
+   "meanings": [
+    "向、朝"
+   ],
+   "variants": [
+    "ac-",
+    "af-",
+    "ag-",
+    "al-",
+    "an-",
+    "ap-",
+    "ar-",
+    "as-",
+    "at-",
+    "a-",
+    "ab-"
+   ],
+   "origin": "拉丁语 ad（向）",
+   "homo": [
+    {
+     "form": "ad",
+     "near": false,
+     "word": true,
+     "senses": [
+      {
+       "pos": "n.",
+       "zh": "广告"
+      }
+     ]
+    },
+    {
+     "form": "an",
+     "near": false,
+     "word": true,
+     "senses": [
+      {
+       "pos": "art.",
+       "zh": "一个，每一（用在元音前）"
+      }
+     ]
+    },
+    {
+     "form": "at",
+     "near": false,
+     "word": true,
+     "senses": [
+      {
+       "pos": "prep.",
+       "zh": "在（某处、某时），向，对"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ex-",
+   "kind": "prefix",
+   "main": "ex-",
+   "meanings": [
+    "向外、出",
+    "彻底",
+    "去掉"
+   ],
+   "variants": [
+    "e-",
+    "ef-",
+    "es-",
+    "a-",
+    "as-",
+    "exo-"
+   ],
+   "origin": "拉丁语 ex（出、向外）"
+  },
+  {
+   "id": "ab-",
+   "kind": "prefix",
+   "main": "ab-",
+   "meanings": [
+    "离开"
+   ],
+   "variants": [
+    "abs-",
+    "a-"
+   ],
+   "origin": "拉丁语 ab（离开）"
+  },
+  {
+   "id": "re-",
+   "kind": "prefix",
+   "main": "re-",
+   "meanings": [
+    "回、向后",
+    "再、重新",
+    "加强、彻底",
+    "反对、对着"
+   ],
+   "variants": [
+    "red-",
+    "r-",
+    "ren-"
+   ],
+   "origin": "拉丁语 re-（回、向后）",
+   "homo": [
+    {
+     "form": "red",
+     "near": false,
+     "word": true,
+     "senses": [
+      {
+       "pos": "adj.",
+       "zh": "红色的"
+      },
+      {
+       "pos": "n.",
+       "zh": "红色；赤字"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "trans-",
+   "kind": "prefix",
+   "main": "trans-",
+   "meanings": [
+    "横过、越过",
+    "转变、转移"
+   ],
+   "variants": [
+    "tra-",
+    "tran-",
+    "tres-"
+   ],
+   "origin": "拉丁语 trans（横过）"
+  },
+  {
+   "id": "sub-",
+   "kind": "prefix",
+   "main": "sub-",
+   "meanings": [
+    "在下、从下面",
+    "紧接着",
+    "次一级、代替"
+   ],
+   "variants": [
+    "suc-",
+    "suf-",
+    "sup-",
+    "sus-",
+    "su-",
+    "sug-",
+    "sur-",
+    "sou-",
+    "sum-"
+   ],
+   "origin": "拉丁语 sub（在下）",
+   "homo": [
+    {
+     "form": "sum",
+     "near": false,
+     "word": true,
+     "senses": [
+      {
+       "pos": "n.",
+       "zh": "总和；金额；（英）算术题"
+      },
+      {
+       "pos": "v.",
+       "zh": "（sum up）总结"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pro-",
+   "kind": "prefix",
+   "main": "pro-",
+   "meanings": [
+    "向前",
+    "在前、预先",
+    "为、代替"
+   ],
+   "variants": [
+    "por-",
+    "prod-",
+    "pur-"
+   ],
+   "origin": "拉丁语 pro-（向前）",
+   "homo": [
+    {
+     "form": "prod",
+     "near": false,
+     "word": true,
+     "senses": [
+      {
+       "pos": "v.",
+       "zh": "戳，捅；督促，激励"
+      },
+      {
+       "pos": "n.",
+       "zh": "戳；提醒，催促"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tract",
+   "kind": "root",
+   "main": "tract",
+   "meanings": [
+    "拉"
+   ],
+   "variants": [
+    "treat",
+    "traught",
+    "trait",
+    "tray"
+   ],
+   "origin": "拉丁语 trahere（拉），过去分词 tractus",
+   "homo": [
+    {
+     "form": "tract",
+     "near": false,
+     "word": true,
+     "senses": [
+      {
+       "pos": "n.",
+       "zh": "大片土地；（身体的）管道系统；（宗教、政治）小册子"
+      }
+     ]
+    },
+    {
+     "form": "treat",
+     "near": false,
+     "word": true,
+     "senses": [
+      {
+       "pos": "v.",
+       "zh": "对待；治疗；请客"
+      },
+      {
+       "pos": "n.",
+       "zh": "款待；乐事"
+      }
+     ]
+    },
+    {
+     "form": "trait",
+     "near": false,
+     "word": true,
+     "senses": [
+      {
+       "pos": "n.",
+       "zh": "特征，特质"
+      }
+     ]
+    },
+    {
+     "form": "tray",
+     "near": false,
+     "word": true,
+     "senses": [
+      {
+       "pos": "n.",
+       "zh": "托盘，浅盘"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spect",
+   "kind": "root",
+   "main": "spect",
+   "meanings": [
+    "看"
+   ],
+   "variants": [
+    "spic",
+    "spec",
+    "pect",
+    "spise",
+    "spion",
+    "speci",
+    "spectr",
+    "spite"
+   ],
+   "origin": "拉丁语 specere（看）",
+   "homo": [
+    {
+     "form": "spite",
+     "near": false,
+     "word": true,
+     "senses": [
+      {
+       "pos": "n.",
+       "zh": "恶意"
+      },
+      {
+       "pos": "v.",
+       "zh": "故意刁难"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "vis",
+   "kind": "root",
+   "main": "vis",
+   "meanings": [
+    "看见"
+   ],
+   "variants": [
+    "vid",
+    "view",
+    "vise",
+    "vide",
+    "vey",
+    "vice",
+    "vy",
+    "voy"
+   ],
+   "origin": "拉丁语 videre（看见），过去分词 visus",
+   "homo": [
+    {
+     "form": "vice",
+     "near": false,
+     "word": true,
+     "senses": [
+      {
+       "pos": "n.",
+       "zh": "恶习；不道德行为；（英）虎钳"
+      },
+      {
+       "pos": "adj.",
+       "zh": "副的（用于职务前）"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "port",
+   "kind": "root",
+   "main": "port",
+   "meanings": [
+    "拿、运"
+   ],
+   "variants": [],
+   "origin": "拉丁语 portare（搬、运）",
+   "homo": [
+    {
+     "form": "port",
+     "near": false,
+     "word": true,
+     "senses": [
+      {
+       "pos": "n.",
+       "zh": "港口；（电脑）端口；左舷；波特酒"
+      },
+      {
+       "pos": "v.",
+       "zh": "（电脑）移植（软件）"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "press",
+   "kind": "root",
+   "main": "press",
+   "meanings": [
+    "压"
+   ],
+   "variants": [
+    "prim"
+   ],
+   "origin": "拉丁语 premere（压），过去分词 pressus",
+   "homo": [
+    {
+     "form": "press",
+     "near": true,
+     "word": true,
+     "senses": [
+      {
+       "pos": "v.",
+       "zh": "按，压；催促，敦促"
+      },
+      {
+       "pos": "n.",
+       "zh": "新闻界，报刊；印刷机；出版社"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "duct",
+   "kind": "root",
+   "main": "duct",
+   "meanings": [
+    "引导、带领"
+   ],
+   "variants": [
+    "duc",
+    "duce",
+    "due"
+   ],
+   "origin": "拉丁语 ducere（引导），过去分词 ductus",
+   "homo": [
+    {
+     "form": "duct",
+     "near": true,
+     "word": false,
+     "senses": [
+      {
+       "pos": "n.",
+       "zh": "（输送空气、液体的）管道；（体内的）导管"
+      }
+     ]
+    },
+    {
+     "form": "due",
+     "near": false,
+     "word": true,
+     "senses": [
+      {
+       "pos": "adj.",
+       "zh": "到期的；预期的；应有的"
+      },
+      {
+       "pos": "n.",
+       "zh": "应得的东西；（dues）会费"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "-ive",
+   "kind": "suffix",
+   "main": "-ive",
+   "meanings": [
+    "（形容词）有…性质的",
+    "（名词）人或事物"
+   ],
+   "variants": [
+    "-ative",
+    "-iv",
+    "-itive",
+    "-itiv",
+    "-if",
+    "-iff"
+   ],
+   "origin": "拉丁语 -ivus",
+   "homo": [
+    {
+     "form": "if",
+     "near": false,
+     "word": true,
+     "senses": [
+      {
+       "pos": "conj.",
+       "zh": "如果，是否"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "-er",
+   "kind": "suffix",
+   "main": "-er",
+   "meanings": [
+    "（名词）做某事的人或机构",
+    "（形容词）更…"
+   ],
+   "variants": [
+    "-or",
+    "-ier",
+    "-eur",
+    "-ter",
+    "-yer",
+    "-der",
+    "-ior",
+    "-ner"
+   ],
+   "origin": "古英语 -ere；-or 来自拉丁语 -or",
+   "homo": [
+    {
+     "form": "or",
+     "near": false,
+     "word": true,
+     "senses": [
+      {
+       "pos": "conj.",
+       "zh": "或，或者，否则"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "-able",
+   "kind": "suffix",
+   "main": "-able",
+   "meanings": [
+    "（形容词）能…的",
+    "（名词）…的事物",
+    "（动词词尾）"
+   ],
+   "variants": [
+    "-ible",
+    "-ab",
+    "-abil",
+    "-ibil",
+    "-ble",
+    "-ib",
+    "-bil"
+   ],
+   "origin": "拉丁语 -abilis、-ibilis",
+   "homo": [
+    {
+     "form": "able",
+     "near": true,
+     "word": true,
+     "senses": [
+      {
+       "pos": "adj.",
+       "zh": "能够的；有才干的"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "-al",
+   "kind": "suffix",
+   "main": "-al",
+   "meanings": [
+    "（形容词）与…有关的",
+    "（名词）人或事物"
+   ],
+   "variants": [
+    "-ual",
+    "-ial",
+    "-eal",
+    "-ale",
+    "-el"
+   ],
+   "origin": "拉丁语 -alis"
+  }
+ ],
+ "words": [
+  {
+   "word": "contract",
+   "kind": "split",
+   "freq": 4.8135,
+   "topic": "",
+   "parts": [
+    {
+     "part": "con-",
+     "form": "con"
+    },
+    {
+     "part": "tract",
+     "form": "tract"
+    }
+   ],
+   "senses": [
+    {
+     "id": "contract#n1",
+     "pos": "n.",
+     "zh": "合同，契约",
+     "uk": "ˈkɒntrækt",
+     "us": "ˈkɑːntrækt",
+     "derive": "把双方“拉到一起”的约定",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "sign a contract",
+       "zh": "签合同"
+      },
+      {
+       "en": "break a contract",
+       "zh": "违约"
+      }
+     ],
+     "syn": [
+      {
+       "w": "agreement",
+       "pos": "n.",
+       "zh": "协议"
+      }
+     ],
+     "ant": [],
+     "forms": [
+      "contracts"
+     ]
+    },
+    {
+     "id": "contract#v1",
+     "pos": "v.",
+     "zh": "收缩，缩小",
+     "uk": "kənˈtrækt",
+     "us": "kənˈtrækt",
+     "derive": "向一起拉，于是变小",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "contract sharply",
+       "zh": "急剧收缩"
+      },
+      {
+       "en": "expand and contract",
+       "zh": "膨胀和收缩"
+      }
+     ],
+     "syn": [
+      {
+       "w": "shrink",
+       "pos": "v.",
+       "zh": "缩小"
+      }
+     ],
+     "ant": [
+      {
+       "w": "expand",
+       "pos": "v.",
+       "zh": "扩大"
+      }
+     ],
+     "forms": [
+      "contracts",
+      "contracted",
+      "contracting"
+     ]
+    },
+    {
+     "id": "contract#v2",
+     "pos": "v.",
+     "zh": "感染（疾病）",
+     "uk": "kənˈtrækt",
+     "us": "kənˈtrækt",
+     "derive": "病菌被“拉到一起”、拉到自己身上，就是“感染”",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "contract a disease",
+       "zh": "染上疾病"
+      }
+     ],
+     "syn": [
+      {
+       "w": "catch",
+       "pos": "v.",
+       "zh": "染上（病）"
+      }
+     ],
+     "ant": [],
+     "forms": [
+      "contracts",
+      "contracted",
+      "contracting"
+     ]
+    },
+    {
+     "id": "contract#v3",
+     "pos": "v.",
+     "zh": "签订合同",
+     "uk": "kənˈtrækt",
+     "us": "kənˈtrækt",
+     "derive": "由名词“合同”而来",
+     "core": false,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "contract with a company",
+       "zh": "与一家公司签约"
+      }
+     ],
+     "syn": [],
+     "ant": [],
+     "forms": [
+      "contracts",
+      "contracted",
+      "contracting"
+     ]
+    }
+   ],
+   "origin": "拉丁语 contrahere（拉到一起、达成交易）= con-（一起）+ trahere（拉）。",
+   "background": "名词先出现；动词最初只表示“拉到一起”，“签约”的意思是后来才有的。",
+   "analysis": "con（一起）+ tract（拉）：双方拉到一起是“合同”，东西往一起拉是“收缩”。",
+   "tip": "",
+   "confuse": [
+    {
+     "w": "contact",
+     "pos": "n./v.",
+     "zh": "联系，接触"
+    },
+    {
+     "w": "contrast",
+     "pos": "n./v.",
+     "zh": "对比"
+    }
+   ],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "ext": [
+    {
+     "w": "contractor",
+     "pos": "n.",
+     "zh": "承包商"
+    },
+    {
+     "w": "contractual",
+     "pos": "adj.",
+     "zh": "合同的"
+    },
+    {
+     "w": "contraction",
+     "pos": "n.",
+     "zh": "收缩；缩写形式"
+    },
+    {
+     "w": "subcontract",
+     "pos": "v.",
+     "zh": "分包"
+    }
+   ],
+   "at": {
+    "contractual": "contract#n1",
+    "contractor": "contract#n1",
+    "contraction": "contract#v1",
+    "subcontract": "contract#n1"
+   }
+  },
+  {
+   "word": "attract",
+   "kind": "split",
+   "freq": 4.2699,
+   "topic": "",
+   "parts": [
+    {
+     "part": "ad-",
+     "form": "at"
+    },
+    {
+     "part": "tract",
+     "form": "tract"
+    }
+   ],
+   "senses": [
+    {
+     "id": "attract#v1",
+     "pos": "v.",
+     "zh": "吸引（人、兴趣、注意）",
+     "uk": "əˈtrækt",
+     "us": "əˈtrækt",
+     "derive": "把人或目光拉向自己",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "attract attention",
+       "zh": "引起注意"
+      },
+      {
+       "en": "attract visitors",
+       "zh": "吸引游客"
+      }
+     ],
+     "syn": [
+      {
+       "w": "draw",
+       "pos": "v.",
+       "zh": "吸引"
+      }
+     ],
+     "ant": [
+      {
+       "w": "repel",
+       "pos": "v.",
+       "zh": "使反感，排斥"
+      }
+     ],
+     "forms": [
+      "attracts",
+      "attracted",
+      "attracting"
+     ]
+    }
+   ],
+   "origin": "拉丁语 attrahere（拉向）= ad-（向）+ trahere（拉）。",
+   "background": "",
+   "analysis": "at（向，ad- 在 t 前的写法）+ tract（拉）：向自己这边拉，就是“吸引”。",
+   "tip": "",
+   "confuse": [
+    {
+     "w": "attack",
+     "pos": "n./v.",
+     "zh": "攻击"
+    }
+   ],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "at": {
+    "attraction": "attract#v1",
+    "attractive": "attract#v1",
+    "unattractive": "attract#v1",
+    "attractively": "attract#v1"
+   }
+  },
+  {
+   "word": "extract",
+   "kind": "split",
+   "freq": 4.0447,
+   "topic": "",
+   "parts": [
+    {
+     "part": "ex-",
+     "form": "ex"
+    },
+    {
+     "part": "tract",
+     "form": "tract"
+    }
+   ],
+   "senses": [
+    {
+     "id": "extract#v1",
+     "pos": "v.",
+     "zh": "提取，取出",
+     "uk": "ɪkˈstrækt",
+     "us": "ɪkˈstrækt",
+     "derive": "向外拉，把东西拉出来",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "extract oil",
+       "zh": "提取油"
+      },
+      {
+       "en": "extract information",
+       "zh": "提取信息"
+      }
+     ],
+     "syn": [
+      {
+       "w": "remove",
+       "pos": "v.",
+       "zh": "取出，移走"
+      }
+     ],
+     "ant": [
+      {
+       "w": "insert",
+       "pos": "v.",
+       "zh": "插入"
+      }
+     ],
+     "forms": [
+      "extracts",
+      "extracted",
+      "extracting"
+     ]
+    },
+    {
+     "id": "extract#n1",
+     "pos": "n.",
+     "zh": "摘录，选段",
+     "uk": "ˈekstrækt",
+     "us": "ˈekstrækt",
+     "derive": "从文章里“拉出来”的一段",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "an extract from a novel",
+       "zh": "小说选段"
+      },
+      {
+       "en": "an extract from",
+       "zh": "选自…的一段"
+      }
+     ],
+     "syn": [
+      {
+       "w": "excerpt",
+       "pos": "n.",
+       "zh": "节选"
+      }
+     ],
+     "ant": [],
+     "forms": [
+      "extracts"
+     ]
+    },
+    {
+     "id": "extract#n2",
+     "pos": "n.",
+     "zh": "提取物，浓缩汁",
+     "uk": "ˈekstrækt",
+     "us": "ˈekstrækt",
+     "derive": "从原料里“拉出来”的东西",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "plant extract",
+       "zh": "植物提取物"
+      }
+     ],
+     "syn": [
+      {
+       "w": "essence",
+       "pos": "n.",
+       "zh": "精华，提取物"
+      }
+     ],
+     "ant": [],
+     "forms": [
+      "extracts"
+     ]
+    }
+   ],
+   "origin": "拉丁语 extrahere = ex-（向外）+ trahere（拉）。",
+   "background": "",
+   "analysis": "ex（向外）+ tract（拉）：向外拉出来。",
+   "tip": "",
+   "confuse": [
+    {
+     "w": "exact",
+     "pos": "adj.",
+     "zh": "精确的"
+    }
+   ],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "ext": [
+    {
+     "w": "extraction",
+     "pos": "n.",
+     "zh": "提取"
+    }
+   ],
+   "at": {
+    "extraction": "extract#v1"
+   }
+  },
+  {
+   "word": "abstract",
+   "kind": "split",
+   "freq": 4.2776,
+   "topic": "",
+   "parts": [
+    {
+     "part": "ab-",
+     "form": "abs"
+    },
+    {
+     "part": "tract",
+     "form": "tract"
+    }
+   ],
+   "senses": [
+    {
+     "id": "abstract#a1",
+     "pos": "adj.",
+     "zh": "抽象的",
+     "uk": "ˈæbstrækt",
+     "us": "ˈæbstrækt",
+     "derive": "从具体事物上“拉开”，只剩概念",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "an abstract idea",
+       "zh": "抽象的概念"
+      },
+      {
+       "en": "abstract art",
+       "zh": "抽象艺术"
+      }
+     ],
+     "syn": [
+      {
+       "w": "theoretical",
+       "pos": "adj.",
+       "zh": "理论上的"
+      }
+     ],
+     "ant": [
+      {
+       "w": "concrete",
+       "pos": "adj.",
+       "zh": "具体的"
+      }
+     ],
+     "forms": []
+    },
+    {
+     "id": "abstract#n1",
+     "pos": "n.",
+     "zh": "（论文等的）摘要",
+     "uk": "ˈæbstrækt",
+     "us": "ˈæbstrækt",
+     "derive": "从全文里拉出来的要点",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "write an abstract",
+       "zh": "写摘要"
+      },
+      {
+       "en": "conference abstract",
+       "zh": "会议论文摘要"
+      }
+     ],
+     "syn": [
+      {
+       "w": "summary",
+       "pos": "n.",
+       "zh": "总结，概要"
+      }
+     ],
+     "ant": [],
+     "forms": [
+      "abstracts"
+     ]
+    },
+    {
+     "id": "abstract#v1",
+     "pos": "v.",
+     "zh": "提取，抽取",
+     "uk": "æbˈstrækt",
+     "us": "æbˈstrækt",
+     "derive": "从中拉走",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "abstract data from a report",
+       "zh": "从报告中提取数据"
+      }
+     ],
+     "syn": [],
+     "ant": [],
+     "forms": [
+      "abstracts",
+      "abstracted",
+      "abstracting"
+     ]
+    }
+   ],
+   "origin": "拉丁语 abstrahere = abs-（离开）+ trahere（拉）。",
+   "background": "",
+   "analysis": "abs（离开，ab- 在 t 前的写法）+ tract（拉）：从具体的东西上拉开。",
+   "tip": "",
+   "confuse": [
+    {
+     "w": "abstain",
+     "pos": "v.",
+     "zh": "戒除；弃权"
+    }
+   ],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "at": {
+    "abstraction": "abstract#a1"
+   }
+  },
+  {
+   "word": "attractive",
+   "kind": "split",
+   "freq": 4.4808,
+   "topic": "",
+   "parts": [
+    {
+     "part": "ad-",
+     "form": "at"
+    },
+    {
+     "part": "tract",
+     "form": "tract"
+    },
+    {
+     "part": "-ive",
+     "form": "ive"
+    }
+   ],
+   "senses": [
+    {
+     "id": "attractive#a1",
+     "pos": "adj.",
+     "zh": "有吸引力的，好看的",
+     "uk": "əˈtræktɪv",
+     "us": "əˈtræktɪv",
+     "derive": "能把人拉过来的",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "an attractive offer",
+       "zh": "诱人的报价"
+      }
+     ],
+     "syn": [
+      {
+       "w": "appealing",
+       "pos": "adj.",
+       "zh": "吸引人的"
+      }
+     ],
+     "ant": [
+      {
+       "w": "unattractive",
+       "pos": "adj.",
+       "zh": "没有吸引力的"
+      }
+     ],
+     "forms": [
+      "more attractive",
+      "most attractive"
+     ]
+    }
+   ],
+   "origin": "attract + -ive。",
+   "background": "",
+   "analysis": "at（向）+ tract（拉）+ ive（有…性质的）：有吸引力的。",
+   "tip": "",
+   "confuse": [],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "up": [
+    "attract"
+   ],
+   "ext": [
+    {
+     "w": "attractively",
+     "pos": "adv.",
+     "zh": "迷人地"
+    }
+   ],
+   "at": {
+    "attractively": "attractive#a1"
+   }
+  },
+  {
+   "word": "inspect",
+   "kind": "split",
+   "freq": 3.5696,
+   "topic": "",
+   "parts": [
+    {
+     "part": "in-1",
+     "form": "in"
+    },
+    {
+     "part": "spect",
+     "form": "spect"
+    }
+   ],
+   "senses": [
+    {
+     "id": "inspect#v1",
+     "pos": "v.",
+     "zh": "检查，视察",
+     "uk": "ɪnˈspekt",
+     "us": "ɪnˈspekt",
+     "derive": "往里面看，仔细看",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "inspect the damage",
+       "zh": "检查损坏情况"
+      },
+      {
+       "en": "inspect a school",
+       "zh": "视察学校"
+      }
+     ],
+     "syn": [
+      {
+       "w": "examine",
+       "pos": "v.",
+       "zh": "检查"
+      }
+     ],
+     "ant": [],
+     "forms": [
+      "inspects",
+      "inspected",
+      "inspecting"
+     ]
+    }
+   ],
+   "origin": "拉丁语 inspicere（往里看）= in-（向内）+ specere（看）。",
+   "background": "",
+   "analysis": "in（向内）+ spect（看）：往里面仔细看，就是“检查”。",
+   "tip": "",
+   "confuse": [
+    {
+     "w": "expect",
+     "pos": "v.",
+     "zh": "预料"
+    },
+    {
+     "w": "aspect",
+     "pos": "n.",
+     "zh": "方面"
+    }
+   ],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "at": {
+    "inspection": "inspect#v1",
+    "inspector": "inspect#v1"
+   }
+  },
+  {
+   "word": "inspector",
+   "kind": "split",
+   "freq": 4.1351,
+   "topic": "",
+   "parts": [
+    {
+     "part": "in-1",
+     "form": "in"
+    },
+    {
+     "part": "spect",
+     "form": "spect"
+    },
+    {
+     "part": "-er",
+     "form": "or"
+    }
+   ],
+   "senses": [
+    {
+     "id": "inspector#n1",
+     "pos": "n.",
+     "zh": "检查员，视察员",
+     "uk": "ɪnˈspektə(r)",
+     "us": "ɪnˈspektər",
+     "derive": "做检查的人",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "a health inspector",
+       "zh": "卫生检查员"
+      }
+     ],
+     "syn": [
+      {
+       "w": "examiner",
+       "pos": "n.",
+       "zh": "检查人；考官"
+      }
+     ],
+     "ant": [],
+     "forms": [
+      "inspectors"
+     ]
+    },
+    {
+     "id": "inspector#n2",
+     "pos": "n.",
+     "zh": "（英国）警督",
+     "uk": "ɪnˈspektə(r)",
+     "us": "ɪnˈspektər",
+     "derive": "负责检查、监督的警官",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "a police inspector",
+       "zh": "警督"
+      }
+     ],
+     "syn": [],
+     "ant": [],
+     "forms": [
+      "inspectors"
+     ]
+    }
+   ],
+   "origin": "拉丁语 inspector，来自 inspicere（往里看）。",
+   "background": "",
+   "analysis": "in（向内）+ spect（看）+ or（人）：检查的人。",
+   "tip": "",
+   "confuse": [],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "up": [
+    "inspect"
+   ]
+  },
+  {
+   "word": "respect",
+   "kind": "split",
+   "freq": 5.0142,
+   "topic": "",
+   "parts": [
+    {
+     "part": "re-",
+     "form": "re"
+    },
+    {
+     "part": "spect",
+     "form": "spect"
+    }
+   ],
+   "senses": [
+    {
+     "id": "respect#n1",
+     "pos": "n.",
+     "zh": "尊敬，尊重",
+     "uk": "rɪˈspekt",
+     "us": "rɪˈspekt",
+     "derive": "回头再看一眼，表示看重",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "show respect",
+       "zh": "表示尊重"
+      }
+     ],
+     "syn": [
+      {
+       "w": "admiration",
+       "pos": "n.",
+       "zh": "钦佩"
+      }
+     ],
+     "ant": [
+      {
+       "w": "disrespect",
+       "pos": "n.",
+       "zh": "不尊重"
+      }
+     ],
+     "forms": []
+    },
+    {
+     "id": "respect#v1",
+     "pos": "v.",
+     "zh": "尊敬，尊重",
+     "uk": "rɪˈspekt",
+     "us": "rɪˈspekt",
+     "derive": "看重对方",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "respect your opinion",
+       "zh": "尊重你的意见"
+      }
+     ],
+     "syn": [
+      {
+       "w": "admire",
+       "pos": "v.",
+       "zh": "钦佩"
+      }
+     ],
+     "ant": [
+      {
+       "w": "despise",
+       "pos": "v.",
+       "zh": "鄙视"
+      }
+     ],
+     "forms": [
+      "respects",
+      "respected",
+      "respecting"
+     ]
+    },
+    {
+     "id": "respect#n2",
+     "pos": "n.",
+     "zh": "方面",
+     "uk": "rɪˈspekt",
+     "us": "rɪˈspekt",
+     "derive": "看问题的一个角度",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "in this respect",
+       "zh": "在这方面"
+      }
+     ],
+     "syn": [
+      {
+       "w": "aspect",
+       "pos": "n.",
+       "zh": "方面"
+      }
+     ],
+     "ant": [],
+     "forms": [
+      "respects"
+     ]
+    }
+   ],
+   "origin": "拉丁语 respicere（回头看、看重）= re-（回）+ specere（看）。",
+   "background": "",
+   "analysis": "re（回）+ spect（看）：回头看，引申为“看重”。",
+   "tip": "",
+   "confuse": [
+    {
+     "w": "aspect",
+     "pos": "n.",
+     "zh": "方面"
+    },
+    {
+     "w": "inspect",
+     "pos": "v.",
+     "zh": "检查"
+    }
+   ],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "at": {
+    "respectful": "respect#n1",
+    "respectable": "respect#n1",
+    "respective": "respect#n2",
+    "respectfully": "respect#n1",
+    "disrespectful": "respect#n1",
+    "respectively": "respect#n2",
+    "irrespective": "respect#n2"
+   }
+  },
+  {
+   "word": "expect",
+   "kind": "split",
+   "freq": 5.0518,
+   "topic": "",
+   "parts": [
+    {
+     "part": "ex-",
+     "form": "ex"
+    },
+    {
+     "part": "spect",
+     "form": "pect",
+     "note": "spect 的 s 接在 ex 后面脱落：ex + (s)pect"
+    }
+   ],
+   "senses": [
+    {
+     "id": "expect#v1",
+     "pos": "v.",
+     "zh": "预料，预计",
+     "uk": "ɪkˈspekt",
+     "us": "ɪkˈspekt",
+     "derive": "向外看，看事情来不来",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "expect a reply",
+       "zh": "预计会有回复"
+      }
+     ],
+     "syn": [
+      {
+       "w": "anticipate",
+       "pos": "v.",
+       "zh": "预料"
+      }
+     ],
+     "ant": [],
+     "forms": [
+      "expects",
+      "expected",
+      "expecting"
+     ]
+    },
+    {
+     "id": "expect#v2",
+     "pos": "v.",
+     "zh": "期望，要求",
+     "uk": "ɪkˈspekt",
+     "us": "ɪkˈspekt",
+     "derive": "向外盼着对方做到",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "expect too much",
+       "zh": "要求过高"
+      }
+     ],
+     "syn": [
+      {
+       "w": "demand",
+       "pos": "v.",
+       "zh": "要求"
+      }
+     ],
+     "ant": [],
+     "forms": [
+      "expects",
+      "expected",
+      "expecting"
+     ]
+    },
+    {
+     "id": "expect#v3",
+     "pos": "v.",
+     "zh": "怀孕（只用进行时）",
+     "uk": "ɪkˈspekt",
+     "us": "ɪkˈspekt",
+     "derive": "盼着孩子到来",
+     "core": false,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "be expecting a baby",
+       "zh": "怀孕了"
+      }
+     ],
+     "syn": [],
+     "ant": [],
+     "forms": [
+      "expecting"
+     ]
+    }
+   ],
+   "origin": "拉丁语 exspectare（向外看、等候）= ex-（向外）+ spectare（看）。",
+   "background": "",
+   "analysis": "ex（向外）+ (s)pect（看）：伸着头向外看，就是在等、在盼。",
+   "tip": "",
+   "confuse": [
+    {
+     "w": "except",
+     "pos": "prep.",
+     "zh": "除…之外"
+    },
+    {
+     "w": "aspect",
+     "pos": "n.",
+     "zh": "方面"
+    }
+   ],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "at": {
+    "unexpected": "expect#v1",
+    "expected": "expect#v1",
+    "expectation": "expect#v1",
+    "unexpectedly": "expect#v1"
+   }
+  },
+  {
+   "word": "visible",
+   "kind": "split",
+   "freq": 4.5057,
+   "topic": "",
+   "parts": [
+    {
+     "part": "vis",
+     "form": "vis"
+    },
+    {
+     "part": "-able",
+     "form": "ible"
+    }
+   ],
+   "senses": [
+    {
+     "id": "visible#a1",
+     "pos": "adj.",
+     "zh": "看得见的",
+     "uk": "ˈvɪzəb(ə)l",
+     "us": "ˈvɪzəbl",
+     "derive": "能看见的",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "visible to the naked eye",
+       "zh": "肉眼可见"
+      }
+     ],
+     "syn": [],
+     "ant": [
+      {
+       "w": "invisible",
+       "pos": "adj.",
+       "zh": "看不见的"
+      }
+     ],
+     "forms": []
+    },
+    {
+     "id": "visible#a2",
+     "pos": "adj.",
+     "zh": "明显的",
+     "uk": "ˈvɪzəb(ə)l",
+     "us": "ˈvɪzəbl",
+     "derive": "一眼就能看出来",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "a visible improvement",
+       "zh": "明显的改善"
+      }
+     ],
+     "syn": [
+      {
+       "w": "obvious",
+       "pos": "adj.",
+       "zh": "明显的"
+      }
+     ],
+     "ant": [],
+     "forms": []
+    }
+   ],
+   "origin": "拉丁语 visibilis（能看见的），来自 videre（看见）。",
+   "background": "",
+   "analysis": "vis（看见）+ ible（能…的）：能看见的。",
+   "tip": "",
+   "confuse": [],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "at": {
+    "visibly": "visible#a2",
+    "visibility": "visible#a1"
+   }
+  },
+  {
+   "word": "invisible",
+   "kind": "split",
+   "freq": 4.2115,
+   "topic": "",
+   "parts": [
+    {
+     "part": "in-2",
+     "form": "in"
+    },
+    {
+     "part": "vis",
+     "form": "vis"
+    },
+    {
+     "part": "-able",
+     "form": "ible"
+    }
+   ],
+   "senses": [
+    {
+     "id": "invisible#a1",
+     "pos": "adj.",
+     "zh": "看不见的",
+     "uk": "ɪnˈvɪzəb(ə)l",
+     "us": "ɪnˈvɪzəbl",
+     "derive": "不能看见的",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "invisible to the naked eye",
+       "zh": "肉眼看不见"
+      }
+     ],
+     "syn": [
+      {
+       "w": "unseen",
+       "pos": "adj.",
+       "zh": "未被看见的"
+      }
+     ],
+     "ant": [
+      {
+       "w": "visible",
+       "pos": "adj.",
+       "zh": "看得见的"
+      }
+     ],
+     "forms": []
+    },
+    {
+     "id": "invisible#a2",
+     "pos": "adj.",
+     "zh": "（贸易）无形的",
+     "uk": "ɪnˈvɪzəb(ə)l",
+     "us": "ɪnˈvɪzəbl",
+     "derive": "看不见实物的，如服务贸易",
+     "core": false,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "invisible exports",
+       "zh": "无形出口"
+      }
+     ],
+     "syn": [],
+     "ant": [],
+     "forms": []
+    }
+   ],
+   "origin": "拉丁语 invisibilis = in-（不）+ visibilis（能看见的）。",
+   "background": "",
+   "analysis": "in（不）+ vis（看见）+ ible（能…的）：不能看见的。",
+   "tip": "",
+   "confuse": [],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "up": [
+    "visible"
+   ],
+   "ext": [
+    {
+     "w": "invisibility",
+     "pos": "n.",
+     "zh": "看不见，隐形"
+    }
+   ],
+   "at": {
+    "invisibility": "invisible#a1"
+   }
+  },
+  {
+   "word": "visual",
+   "kind": "split",
+   "freq": 4.6278,
+   "topic": "",
+   "parts": [
+    {
+     "part": "vis",
+     "form": "vis"
+    },
+    {
+     "part": "-al",
+     "form": "ual"
+    }
+   ],
+   "senses": [
+    {
+     "id": "visual#a1",
+     "pos": "adj.",
+     "zh": "视觉的",
+     "uk": "ˈvɪʒuəl",
+     "us": "ˈvɪʒuəl",
+     "derive": "与看有关的",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "visual aids",
+       "zh": "直观教具"
+      },
+      {
+       "en": "visual effects",
+       "zh": "视觉效果"
+      }
+     ],
+     "syn": [
+      {
+       "w": "optical",
+       "pos": "adj.",
+       "zh": "视觉的，光学的"
+      }
+     ],
+     "ant": [],
+     "forms": []
+    }
+   ],
+   "origin": "晚期拉丁语 visualis（视觉的），来自 visus（视觉）。",
+   "background": "",
+   "analysis": "vis（看见）+ ual（与…有关的）：与看有关的。",
+   "tip": "",
+   "confuse": [
+    {
+     "w": "virtual",
+     "pos": "adj.",
+     "zh": "虚拟的；实质上的"
+    }
+   ],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "ext": [
+    {
+     "w": "visually",
+     "pos": "adv.",
+     "zh": "视觉上"
+    }
+   ],
+   "at": {
+    "visually": "visual#a1",
+    "visualize": "visual#a1"
+   }
+  },
+  {
+   "word": "import",
+   "kind": "split",
+   "freq": 3.9116,
+   "topic": "",
+   "parts": [
+    {
+     "part": "in-1",
+     "form": "im"
+    },
+    {
+     "part": "port",
+     "form": "port"
+    }
+   ],
+   "senses": [
+    {
+     "id": "import#v1",
+     "pos": "v.",
+     "zh": "进口",
+     "uk": "ɪmˈpɔːt",
+     "us": "ɪmˈpɔːrt",
+     "derive": "向内运，运进国内",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "import oil",
+       "zh": "进口石油"
+      },
+      {
+       "en": "import from",
+       "zh": "从…进口"
+      }
+     ],
+     "syn": [
+      {
+       "w": "bring in",
+       "pos": "v.",
+       "zh": "引进"
+      }
+     ],
+     "ant": [
+      {
+       "w": "export",
+       "pos": "v.",
+       "zh": "出口"
+      }
+     ],
+     "forms": [
+      "imports",
+      "imported",
+      "importing"
+     ]
+    },
+    {
+     "id": "import#n1",
+     "pos": "n.",
+     "zh": "进口；进口商品",
+     "uk": "ˈɪmpɔːt",
+     "us": "ˈɪmpɔːrt",
+     "derive": "运进来的货",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "food imports",
+       "zh": "进口食品"
+      },
+      {
+       "en": "import duties",
+       "zh": "进口税"
+      }
+     ],
+     "syn": [],
+     "ant": [
+      {
+       "w": "export",
+       "pos": "n.",
+       "zh": "出口；出口商品"
+      }
+     ],
+     "forms": [
+      "imports"
+     ]
+    },
+    {
+     "id": "import#v2",
+     "pos": "v.",
+     "zh": "导入（数据）",
+     "uk": "ɪmˈpɔːt",
+     "us": "ɪmˈpɔːrt",
+     "derive": "把数据搬进来",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "import data",
+       "zh": "导入数据"
+      }
+     ],
+     "syn": [],
+     "ant": [
+      {
+       "w": "export",
+       "pos": "v.",
+       "zh": "导出"
+      }
+     ],
+     "forms": [
+      "imports",
+      "imported",
+      "importing"
+     ]
+    }
+   ],
+   "origin": "拉丁语 importare（带进来）= in-（向内）+ portare（搬、运）。",
+   "background": "",
+   "analysis": "im（向内，in- 在 p 前的写法）+ port（运）：运进来。",
+   "tip": "",
+   "confuse": [
+    {
+     "w": "impart",
+     "pos": "v.",
+     "zh": "传授，告知"
+    }
+   ],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "ext": [
+    {
+     "w": "importation",
+     "pos": "n.",
+     "zh": "进口，输入"
+    }
+   ],
+   "at": {
+    "importer": "import#v1",
+    "importation": "import#v1"
+   }
+  },
+  {
+   "word": "export",
+   "kind": "split",
+   "freq": 4.078,
+   "topic": "",
+   "parts": [
+    {
+     "part": "ex-",
+     "form": "ex"
+    },
+    {
+     "part": "port",
+     "form": "port"
+    }
+   ],
+   "senses": [
+    {
+     "id": "export#v1",
+     "pos": "v.",
+     "zh": "出口",
+     "uk": "ɪkˈspɔːt",
+     "us": "ɪkˈspɔːrt",
+     "derive": "向外运，运到国外",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "export goods",
+       "zh": "出口货物"
+      }
+     ],
+     "syn": [],
+     "ant": [
+      {
+       "w": "import",
+       "pos": "v.",
+       "zh": "进口"
+      }
+     ],
+     "forms": [
+      "exports",
+      "exported",
+      "exporting"
+     ]
+    },
+    {
+     "id": "export#n1",
+     "pos": "n.",
+     "zh": "出口；出口商品",
+     "uk": "ˈekspɔːt",
+     "us": "ˈekspɔːrt",
+     "derive": "运出去的货",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "oil exports",
+       "zh": "石油出口"
+      },
+      {
+       "en": "export market",
+       "zh": "出口市场"
+      }
+     ],
+     "syn": [],
+     "ant": [
+      {
+       "w": "import",
+       "pos": "n.",
+       "zh": "进口；进口商品"
+      }
+     ],
+     "forms": [
+      "exports"
+     ]
+    },
+    {
+     "id": "export#v2",
+     "pos": "v.",
+     "zh": "导出（数据）",
+     "uk": "ɪkˈspɔːt",
+     "us": "ɪkˈspɔːrt",
+     "derive": "把数据搬出去",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "export data",
+       "zh": "导出数据"
+      }
+     ],
+     "syn": [],
+     "ant": [
+      {
+       "w": "import",
+       "pos": "v.",
+       "zh": "导入"
+      }
+     ],
+     "forms": [
+      "exports",
+      "exported",
+      "exporting"
+     ]
+    }
+   ],
+   "origin": "拉丁语 exportare（运出去）= ex-（向外）+ portare（搬、运）。",
+   "background": "",
+   "analysis": "ex（向外）+ port（运）：运出去。",
+   "tip": "",
+   "confuse": [
+    {
+     "w": "expert",
+     "pos": "n.",
+     "zh": "专家"
+    }
+   ],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "at": {
+    "exporter": "export#v1"
+   }
+  },
+  {
+   "word": "importer",
+   "kind": "split",
+   "freq": 3.0606,
+   "topic": "",
+   "parts": [
+    {
+     "part": "in-1",
+     "form": "im"
+    },
+    {
+     "part": "port",
+     "form": "port"
+    },
+    {
+     "part": "-er",
+     "form": "er"
+    }
+   ],
+   "senses": [
+    {
+     "id": "importer#n1",
+     "pos": "n.",
+     "zh": "进口商，进口国",
+     "uk": "ɪmˈpɔːtə(r)",
+     "us": "ɪmˈpɔːrtər",
+     "derive": "把货运进来的人或国家",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "a car importer",
+       "zh": "汽车进口商"
+      }
+     ],
+     "syn": [],
+     "ant": [
+      {
+       "w": "exporter",
+       "pos": "n.",
+       "zh": "出口商，出口国"
+      }
+     ],
+     "forms": [
+      "importers"
+     ]
+    }
+   ],
+   "origin": "import + -er。",
+   "background": "",
+   "analysis": "im（向内）+ port（运）+ er（人或机构）：把货运进来的一方。",
+   "tip": "",
+   "confuse": [
+    {
+     "w": "imposter",
+     "pos": "n.",
+     "zh": "冒名顶替者"
+    }
+   ],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "up": [
+    "import"
+   ]
+  },
+  {
+   "word": "exporter",
+   "kind": "split",
+   "freq": 3.0676,
+   "topic": "",
+   "parts": [
+    {
+     "part": "ex-",
+     "form": "ex"
+    },
+    {
+     "part": "port",
+     "form": "port"
+    },
+    {
+     "part": "-er",
+     "form": "er"
+    }
+   ],
+   "senses": [
+    {
+     "id": "exporter#n1",
+     "pos": "n.",
+     "zh": "出口商，出口国",
+     "uk": "ɪkˈspɔːtə(r)",
+     "us": "ɪkˈspɔːrtər",
+     "derive": "把货运出去的人或国家",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "a major oil exporter",
+       "zh": "主要石油出口国"
+      }
+     ],
+     "syn": [],
+     "ant": [
+      {
+       "w": "importer",
+       "pos": "n.",
+       "zh": "进口商，进口国"
+      }
+     ],
+     "forms": [
+      "exporters"
+     ]
+    }
+   ],
+   "origin": "export + -er。",
+   "background": "",
+   "analysis": "ex（向外）+ port（运）+ er（人或机构）：把货运出去的一方。",
+   "tip": "",
+   "confuse": [],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "up": [
+    "export"
+   ]
+  },
+  {
+   "word": "portable",
+   "kind": "split",
+   "freq": 3.9097,
+   "topic": "",
+   "parts": [
+    {
+     "part": "port",
+     "form": "port"
+    },
+    {
+     "part": "-able",
+     "form": "able"
+    }
+   ],
+   "senses": [
+    {
+     "id": "portable#a1",
+     "pos": "adj.",
+     "zh": "便携的，手提式的",
+     "uk": "ˈpɔːtəb(ə)l",
+     "us": "ˈpɔːrtəbl",
+     "derive": "能拿着走的",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "a portable computer",
+       "zh": "便携式电脑"
+      }
+     ],
+     "syn": [
+      {
+       "w": "mobile",
+       "pos": "adj.",
+       "zh": "可移动的"
+      }
+     ],
+     "ant": [
+      {
+       "w": "stationary",
+       "pos": "adj.",
+       "zh": "固定不动的"
+      }
+     ],
+     "forms": [
+      "more portable",
+      "most portable"
+     ]
+    }
+   ],
+   "origin": "晚期拉丁语 portabilis，来自 portare（搬、运）。",
+   "background": "",
+   "analysis": "port（拿）+ able（能…的）：能拿着走的。",
+   "tip": "",
+   "confuse": [
+    {
+     "w": "potable",
+     "pos": "adj.",
+     "zh": "可饮用的"
+    }
+   ],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "ext": [
+    {
+     "w": "portability",
+     "pos": "n.",
+     "zh": "便携性"
+    }
+   ],
+   "at": {
+    "portability": "portable#a1"
+   }
+  },
+  {
+   "word": "transport",
+   "kind": "split",
+   "freq": 4.5123,
+   "topic": "",
+   "parts": [
+    {
+     "part": "trans-",
+     "form": "trans"
+    },
+    {
+     "part": "port",
+     "form": "port"
+    }
+   ],
+   "senses": [
+    {
+     "id": "transport#n1",
+     "pos": "n.",
+     "zh": "交通，运输",
+     "uk": "ˈtrænspɔːt",
+     "us": "ˈtrænspɔːrt",
+     "derive": "从一处运到另一处",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "public transport",
+       "zh": "公共交通"
+      }
+     ],
+     "syn": [
+      {
+       "w": "transportation",
+       "pos": "n.",
+       "zh": "交通，运输（美式常用）"
+      }
+     ],
+     "ant": [],
+     "forms": []
+    },
+    {
+     "id": "transport#v1",
+     "pos": "v.",
+     "zh": "运输，运送",
+     "uk": "trænˈspɔːt",
+     "us": "trænˈspɔːrt",
+     "derive": "横过一段距离运过去",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "transport goods",
+       "zh": "运送货物"
+      }
+     ],
+     "syn": [
+      {
+       "w": "carry",
+       "pos": "v.",
+       "zh": "运送"
+      }
+     ],
+     "ant": [],
+     "forms": [
+      "transports",
+      "transported",
+      "transporting"
+     ]
+    }
+   ],
+   "origin": "拉丁语 transportare = trans-（横过）+ portare（搬、运）。",
+   "background": "",
+   "analysis": "trans（横过）+ port（运）：从这边运到那边。",
+   "tip": "",
+   "confuse": [
+    {
+     "w": "transform",
+     "pos": "v.",
+     "zh": "改变，转变"
+    }
+   ],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "at": {
+    "transportation": "transport#v1"
+   }
+  },
+  {
+   "word": "support",
+   "kind": "split",
+   "freq": 5.4608,
+   "topic": "",
+   "parts": [
+    {
+     "part": "sub-",
+     "form": "sup"
+    },
+    {
+     "part": "port",
+     "form": "port"
+    }
+   ],
+   "senses": [
+    {
+     "id": "support#v1",
+     "pos": "v.",
+     "zh": "支持，赞成",
+     "uk": "səˈpɔːt",
+     "us": "səˈpɔːrt",
+     "derive": "在下面托着，给人力量",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "support the idea",
+       "zh": "支持这个想法"
+      }
+     ],
+     "syn": [
+      {
+       "w": "back",
+       "pos": "v.",
+       "zh": "支持"
+      }
+     ],
+     "ant": [
+      {
+       "w": "oppose",
+       "pos": "v.",
+       "zh": "反对"
+      }
+     ],
+     "forms": [
+      "supports",
+      "supported",
+      "supporting"
+     ]
+    },
+    {
+     "id": "support#v2",
+     "pos": "v.",
+     "zh": "支撑，承受",
+     "uk": "səˈpɔːt",
+     "us": "səˈpɔːrt",
+     "derive": "从下面托住",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "support the roof",
+       "zh": "支撑屋顶"
+      }
+     ],
+     "syn": [
+      {
+       "w": "hold up",
+       "pos": "v.",
+       "zh": "支撑"
+      }
+     ],
+     "ant": [],
+     "forms": [
+      "supports",
+      "supported",
+      "supporting"
+     ]
+    },
+    {
+     "id": "support#v3",
+     "pos": "v.",
+     "zh": "供养，抚养",
+     "uk": "səˈpɔːt",
+     "us": "səˈpɔːrt",
+     "derive": "托住一家人的生活",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "support a family",
+       "zh": "养家"
+      }
+     ],
+     "syn": [
+      {
+       "w": "provide for",
+       "pos": "v.",
+       "zh": "供养"
+      }
+     ],
+     "ant": [],
+     "forms": [
+      "supports",
+      "supported",
+      "supporting"
+     ]
+    },
+    {
+     "id": "support#n1",
+     "pos": "n.",
+     "zh": "支持，帮助",
+     "uk": "səˈpɔːt",
+     "us": "səˈpɔːrt",
+     "derive": "托住别人的力量",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "financial support",
+       "zh": "资金支持"
+      }
+     ],
+     "syn": [
+      {
+       "w": "help",
+       "pos": "n.",
+       "zh": "帮助"
+      }
+     ],
+     "ant": [
+      {
+       "w": "opposition",
+       "pos": "n.",
+       "zh": "反对"
+      }
+     ],
+     "forms": []
+    }
+   ],
+   "origin": "拉丁语 supportare = sub-（从下面）+ portare（搬、拿）。",
+   "background": "",
+   "analysis": "sup（从下面，sub- 在 p 前的写法）+ port（拿）：从下面托着。",
+   "tip": "",
+   "confuse": [],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "at": {
+    "supporter": "support#v1",
+    "supportive": "support#v1"
+   }
+  },
+  {
+   "word": "press",
+   "kind": "split",
+   "freq": 5.0303,
+   "topic": "",
+   "parts": [
+    {
+     "part": "press",
+     "form": "press"
+    }
+   ],
+   "senses": [
+    {
+     "id": "press#v1",
+     "pos": "v.",
+     "zh": "按，压",
+     "uk": "pres",
+     "us": "pres",
+     "derive": "词根本义",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "press a button",
+       "zh": "按按钮"
+      }
+     ],
+     "syn": [
+      {
+       "w": "push",
+       "pos": "v.",
+       "zh": "按，推"
+      }
+     ],
+     "ant": [],
+     "forms": [
+      "presses",
+      "pressed",
+      "pressing"
+     ]
+    },
+    {
+     "id": "press#n1",
+     "pos": "n.",
+     "zh": "新闻界，报刊",
+     "uk": "pres",
+     "us": "pres",
+     "derive": "“压”印出来的东西，先指印刷机，再指报刊",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "freedom of the press",
+       "zh": "新闻自由"
+      }
+     ],
+     "syn": [
+      {
+       "w": "media",
+       "pos": "n.",
+       "zh": "媒体"
+      }
+     ],
+     "ant": [],
+     "forms": []
+    },
+    {
+     "id": "press#v2",
+     "pos": "v.",
+     "zh": "催促，敦促",
+     "uk": "pres",
+     "us": "pres",
+     "derive": "给人施加压力",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "press for change",
+       "zh": "强烈要求变革"
+      }
+     ],
+     "syn": [
+      {
+       "w": "urge",
+       "pos": "v.",
+       "zh": "敦促"
+      }
+     ],
+     "ant": [],
+     "forms": [
+      "presses",
+      "pressed",
+      "pressing"
+     ]
+    },
+    {
+     "id": "press#n2",
+     "pos": "n.",
+     "zh": "印刷机；出版社",
+     "uk": "pres",
+     "us": "pres",
+     "derive": "用“压”的方式印刷",
+     "core": false,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "a printing press",
+       "zh": "印刷机"
+      }
+     ],
+     "syn": [],
+     "ant": [],
+     "forms": [
+      "presses"
+     ]
+    }
+   ],
+   "origin": "拉丁语 pressare（压），来自 premere 的过去分词 pressus。",
+   "background": "",
+   "analysis": "press（压）本身就是一个单词，也是 impress、express、compress 的词根。",
+   "tip": "",
+   "confuse": [],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "ext": [
+    {
+     "w": "press conference",
+     "pos": "n.",
+     "zh": "记者招待会"
+    }
+   ],
+   "at": {
+    "pressure": "press#v1",
+    "pressing": "press#v2",
+    "press conference": "press#n1",
+    "compress": "press#v1",
+    "compressible": "press#v1",
+    "compression": "press#v1",
+    "compressor": "press#v1",
+    "decompression": "press#v1"
+   }
+  },
+  {
+   "word": "impress",
+   "kind": "split",
+   "freq": 3.8867,
+   "topic": "",
+   "parts": [
+    {
+     "part": "in-1",
+     "form": "im"
+    },
+    {
+     "part": "press",
+     "form": "press"
+    }
+   ],
+   "senses": [
+    {
+     "id": "impress#v1",
+     "pos": "v.",
+     "zh": "给…留下深刻印象",
+     "uk": "ɪmˈpres",
+     "us": "ɪmˈpres",
+     "derive": "压在心上，留下痕迹",
+     "core": true,
+     "linked": true,
+     "via": {
+      "in-1": 1
+     },
+     "coll": [
+      {
+       "en": "impress the audience",
+       "zh": "打动观众"
+      }
+     ],
+     "syn": [
+      {
+       "w": "strike",
+       "pos": "v.",
+       "zh": "给…以印象"
+      }
+     ],
+     "ant": [],
+     "forms": [
+      "impresses",
+      "impressed",
+      "impressing"
+     ]
+    },
+    {
+     "id": "impress#v2",
+     "pos": "v.",
+     "zh": "使铭记，使意识到",
+     "uk": "ɪmˈpres",
+     "us": "ɪmˈpres",
+     "derive": "把想法压进别人心里",
+     "core": false,
+     "linked": true,
+     "via": {
+      "in-1": 1
+     },
+     "coll": [
+      {
+       "en": "impress on sb. the importance of sth.",
+       "zh": "使某人意识到某事的重要"
+      }
+     ],
+     "syn": [],
+     "ant": [],
+     "forms": [
+      "impresses",
+      "impressed",
+      "impressing"
+     ]
+    }
+   ],
+   "origin": "拉丁语 imprimere（压上、盖印）= in-（在…上）+ premere（压）。",
+   "background": "",
+   "analysis": "im（在…上，in- 在 p 前的写法）+ press（压）：压上去，留下印子。",
+   "tip": "",
+   "confuse": [
+    {
+     "w": "express",
+     "pos": "v.",
+     "zh": "表达"
+    }
+   ],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "at": {
+    "unimpressed": "impress#v1",
+    "impressed": "impress#v1",
+    "impression": "impress#v1",
+    "impressive": "impress#v1",
+    "impressionable": "impress#v1"
+   }
+  },
+  {
+   "word": "express",
+   "kind": "split",
+   "freq": 4.5804,
+   "topic": "",
+   "parts": [
+    {
+     "part": "ex-",
+     "form": "ex"
+    },
+    {
+     "part": "press",
+     "form": "press"
+    }
+   ],
+   "senses": [
+    {
+     "id": "express#v1",
+     "pos": "v.",
+     "zh": "表达，表示",
+     "uk": "ɪkˈspres",
+     "us": "ɪkˈspres",
+     "derive": "把心里的想法向外压出来",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "express concern",
+       "zh": "表示关切"
+      }
+     ],
+     "syn": [
+      {
+       "w": "convey",
+       "pos": "v.",
+       "zh": "传达"
+      }
+     ],
+     "ant": [],
+     "forms": [
+      "expresses",
+      "expressed",
+      "expressing"
+     ]
+    },
+    {
+     "id": "express#a1",
+     "pos": "adj.",
+     "zh": "快速的，特快的",
+     "uk": "ɪkˈspres",
+     "us": "ɪkˈspres",
+     "derive": "明确表示出来 → 专为某事的 → 专程直达的",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "an express train",
+       "zh": "特快列车"
+      }
+     ],
+     "syn": [
+      {
+       "w": "fast",
+       "pos": "adj.",
+       "zh": "快的"
+      }
+     ],
+     "ant": [
+      {
+       "w": "slow",
+       "pos": "adj.",
+       "zh": "慢的"
+      }
+     ],
+     "forms": []
+    },
+    {
+     "id": "express#a2",
+     "pos": "adj.",
+     "zh": "明确的",
+     "uk": "ɪkˈspres",
+     "us": "ɪkˈspres",
+     "derive": "清楚地表达出来的",
+     "core": false,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "express permission",
+       "zh": "明确的许可"
+      }
+     ],
+     "syn": [
+      {
+       "w": "explicit",
+       "pos": "adj.",
+       "zh": "明确的"
+      }
+     ],
+     "ant": [],
+     "forms": []
+    },
+    {
+     "id": "express#n1",
+     "pos": "n.",
+     "zh": "快车；快递",
+     "uk": "ɪkˈspres",
+     "us": "ɪkˈspres",
+     "derive": "专为某事开的 → 直达快车、专程快递",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "take the express",
+       "zh": "坐快车"
+      },
+      {
+       "en": "send it by express",
+       "zh": "用快递寄"
+      }
+     ],
+     "syn": [],
+     "ant": [],
+     "forms": []
+    },
+    {
+     "id": "express#d1",
+     "pos": "adv.",
+     "zh": "用快递；乘快车",
+     "uk": "ɪkˈspres",
+     "us": "ɪkˈspres",
+     "derive": "专程直达地送",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "send it express",
+       "zh": "用快递寄"
+      },
+      {
+       "en": "travel express",
+       "zh": "乘快车"
+      }
+     ],
+     "syn": [],
+     "ant": [],
+     "forms": []
+    }
+   ],
+   "origin": "拉丁语 exprimere（压出、表达）= ex-（向外）+ premere（压）。",
+   "background": "",
+   "analysis": "ex（向外）+ press（压）：把想法压出来，就是“表达”。",
+   "tip": "",
+   "confuse": [
+    {
+     "w": "impress",
+     "pos": "v.",
+     "zh": "给…留下深刻印象"
+    }
+   ],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "at": {
+    "expressly": "express#a2",
+    "expression": "express#v1",
+    "expressive": "express#v1",
+    "expressionism": "express#v1"
+   }
+  },
+  {
+   "word": "compress",
+   "kind": "split",
+   "freq": 3.0139,
+   "topic": "",
+   "parts": [
+    {
+     "part": "con-",
+     "form": "com"
+    },
+    {
+     "part": "press",
+     "form": "press"
+    }
+   ],
+   "senses": [
+    {
+     "id": "compress#v1",
+     "pos": "v.",
+     "zh": "压缩，压紧",
+     "uk": "kəmˈpres",
+     "us": "kəmˈpres",
+     "derive": "压到一起",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "compress a file",
+       "zh": "压缩文件"
+      }
+     ],
+     "syn": [
+      {
+       "w": "squeeze",
+       "pos": "v.",
+       "zh": "挤压"
+      }
+     ],
+     "ant": [
+      {
+       "w": "expand",
+       "pos": "v.",
+       "zh": "扩大"
+      }
+     ],
+     "forms": [
+      "compresses",
+      "compressed",
+      "compressing"
+     ]
+    },
+    {
+     "id": "compress#n1",
+     "pos": "n.",
+     "zh": "敷布",
+     "uk": "ˈkɒmpres",
+     "us": "ˈkɑːmpres",
+     "derive": "压在伤处的布",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "cold compress",
+       "zh": "冷敷布"
+      }
+     ],
+     "syn": [],
+     "ant": [],
+     "forms": [
+      "compresses"
+     ]
+    }
+   ],
+   "origin": "拉丁语 comprimere = com-（一起）+ premere（压）。",
+   "background": "",
+   "analysis": "com（一起，con- 在 p 前的写法）+ press（压）：压到一起。",
+   "tip": "",
+   "confuse": [
+    {
+     "w": "comprise",
+     "pos": "v.",
+     "zh": "包含，由…组成"
+    }
+   ],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "up": [
+    "press"
+   ],
+   "ext": [
+    {
+     "w": "compression",
+     "pos": "n.",
+     "zh": "压缩"
+    },
+    {
+     "w": "compressor",
+     "pos": "n.",
+     "zh": "压缩机"
+    }
+   ],
+   "at": {
+    "decompression": "compress#v1",
+    "compression": "compress#v1",
+    "compressor": "compress#v1",
+    "compressible": "compress#v1"
+   }
+  },
+  {
+   "word": "conduct",
+   "kind": "split",
+   "freq": 4.5309,
+   "topic": "",
+   "parts": [
+    {
+     "part": "con-",
+     "form": "con"
+    },
+    {
+     "part": "duct",
+     "form": "duct"
+    }
+   ],
+   "senses": [
+    {
+     "id": "conduct#v1",
+     "pos": "v.",
+     "zh": "进行，实施",
+     "uk": "kənˈdʌkt",
+     "us": "kənˈdʌkt",
+     "derive": "带领着大家一起做",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "conduct a survey",
+       "zh": "进行调查"
+      }
+     ],
+     "syn": [
+      {
+       "w": "carry out",
+       "pos": "v.",
+       "zh": "实施"
+      }
+     ],
+     "ant": [],
+     "forms": [
+      "conducts",
+      "conducted",
+      "conducting"
+     ]
+    },
+    {
+     "id": "conduct#n1",
+     "pos": "n.",
+     "zh": "行为，举止",
+     "uk": "ˈkɒndʌkt",
+     "us": "ˈkɑːndʌkt",
+     "derive": "怎样带领自己",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "code of conduct",
+       "zh": "行为准则"
+      }
+     ],
+     "syn": [
+      {
+       "w": "behaviour",
+       "pos": "n.",
+       "zh": "行为"
+      }
+     ],
+     "ant": [],
+     "forms": []
+    },
+    {
+     "id": "conduct#v2",
+     "pos": "v.",
+     "zh": "传导（热、电）",
+     "uk": "kənˈdʌkt",
+     "us": "kənˈdʌkt",
+     "derive": "把热或电引过去",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "conduct electricity",
+       "zh": "导电"
+      }
+     ],
+     "syn": [
+      {
+       "w": "transmit",
+       "pos": "v.",
+       "zh": "传送"
+      }
+     ],
+     "ant": [],
+     "forms": [
+      "conducts",
+      "conducted",
+      "conducting"
+     ]
+    },
+    {
+     "id": "conduct#v3",
+     "pos": "v.",
+     "zh": "指挥（乐队）",
+     "uk": "kənˈdʌkt",
+     "us": "kənˈdʌkt",
+     "derive": "带领大家一起演奏",
+     "core": false,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "conduct an orchestra",
+       "zh": "指挥管弦乐队"
+      }
+     ],
+     "syn": [],
+     "ant": [],
+     "forms": [
+      "conducts",
+      "conducted",
+      "conducting"
+     ]
+    }
+   ],
+   "origin": "拉丁语 conducere（带到一起）= con-（一起）+ ducere（引导）。",
+   "background": "",
+   "analysis": "con（一起）+ duct（引导）：带着一起走。",
+   "tip": "",
+   "confuse": [
+    {
+     "w": "product",
+     "pos": "n.",
+     "zh": "产品"
+    }
+   ],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "ext": [
+    {
+     "w": "misconduct",
+     "pos": "n.",
+     "zh": "不当行为"
+    },
+    {
+     "w": "conduction",
+     "pos": "n.",
+     "zh": "传导"
+    }
+   ],
+   "at": {
+    "conductor": "conduct#v2",
+    "conduction": "conduct#v2",
+    "conductivity": "conduct#v2",
+    "conductive": "conduct#v2",
+    "semiconductor": "conduct#v2",
+    "superconductor": "conduct#v2",
+    "misconduct": "conduct#n1"
+   }
+  },
+  {
+   "word": "product",
+   "kind": "split",
+   "freq": 5.0341,
+   "topic": "",
+   "parts": [
+    {
+     "part": "pro-",
+     "form": "pro"
+    },
+    {
+     "part": "duct",
+     "form": "duct"
+    }
+   ],
+   "senses": [
+    {
+     "id": "product#n1",
+     "pos": "n.",
+     "zh": "产品",
+     "uk": "ˈprɒdʌkt",
+     "us": "ˈprɑːdʌkt",
+     "derive": "做好后带到人们面前的东西",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "dairy products",
+       "zh": "乳制品"
+      }
+     ],
+     "syn": [
+      {
+       "w": "goods",
+       "pos": "n.",
+       "zh": "商品"
+      }
+     ],
+     "ant": [],
+     "forms": [
+      "products"
+     ]
+    },
+    {
+     "id": "product#n2",
+     "pos": "n.",
+     "zh": "结果，产物",
+     "uk": "ˈprɒdʌkt",
+     "us": "ˈprɑːdʌkt",
+     "derive": "事情向前发展带出来的东西",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "a product of its time",
+       "zh": "时代的产物"
+      }
+     ],
+     "syn": [
+      {
+       "w": "result",
+       "pos": "n.",
+       "zh": "结果"
+      }
+     ],
+     "ant": [],
+     "forms": [
+      "products"
+     ]
+    },
+    {
+     "id": "product#n3",
+     "pos": "n.",
+     "zh": "（数学）乘积",
+     "uk": "ˈprɒdʌkt",
+     "us": "ˈprɑːdʌkt",
+     "derive": "相乘带出来的结果",
+     "core": false,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "the product of two numbers",
+       "zh": "两数之积"
+      }
+     ],
+     "syn": [],
+     "ant": [],
+     "forms": [
+      "products"
+     ]
+    }
+   ],
+   "origin": "拉丁语 productus，来自 producere（带向前、生产）= pro-（向前）+ ducere（引导）。",
+   "background": "英语里最早用作数学上的“乘积”。",
+   "analysis": "pro（向前）+ duct（引导）：带到前面来的东西。",
+   "tip": "",
+   "confuse": [
+    {
+     "w": "produce",
+     "pos": "v.",
+     "zh": "生产"
+    }
+   ],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "at": {
+    "production": "product#n1",
+    "productive": "product#n1",
+    "unproductive": "product#n1",
+    "productivity": "product#n1",
+    "counterproductive": "product#n1"
+   }
+  }
+ ]
+}

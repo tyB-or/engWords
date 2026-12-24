@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>词根拼词</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M4 16h9M13 16V7h9M13 16h9M13 16v9h9' fill='none' stroke='%231f6fd1' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="phone.css">
+</head>
+<body class="phone">
+<main class="p-login">
+  <h1>词根拼词</h1>
+  <form id="form" class="panel">
+    <label for="password">手机访问密码</label>
+    <input id="password" type="password" autocomplete="current-password" maxlength="100" required>
+    <p id="say" class="p-bad" role="alert"></p>
+    <button class="btn main" id="go">进入</button>
+  </form>
+  <p class="muted small">密码在电脑上的“设置 → 手机访问”里设置。输入一次，30 天内不用再输。</p>
+</main>
+<script type="module" src="login.js"></script>
+</body>
+</html>

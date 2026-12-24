@@ -1,0 +1,44 @@
+# 个人学习数据：学习记录、手机访问密码、发音缓存（程序启动后会自动重建）
+/data/
+
+# 自动备份和装入前备份，里面也有学习记录
+/backup/
+
+# 数据库文件，放在哪里都不上传
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# 整理词库时用的临时脚本和中间文件，运行程序用不到
+/tools/
+
+# 设计方案，只留在本地
+/词根拼词-完整方案.md
+
+# 密钥、本机配置
+.env
+.env.*
+*.pem
+*.key
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 日志和临时文件
+*.log
+*.tmp
+*.bak
+*.swp
+
+# macOS 和编辑器
+.DS_Store
+._*
+.idea/
+.vscode/

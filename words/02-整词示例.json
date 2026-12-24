@@ -1,0 +1,284 @@
+{
+ "title": "整词示例",
+ "order": 2,
+ "parts": [
+  {
+   "id": "bulk",
+   "kind": "base",
+   "main": "bulk",
+   "meanings": [
+    "体积、大块",
+    "大部分"
+   ],
+   "variants": [],
+   "origin": "整词 bulk",
+   "pos": [
+    "n.",
+    "n."
+   ]
+  },
+  {
+   "id": "-y",
+   "kind": "suffix",
+   "main": "-y",
+   "meanings": [
+    "（形容词）多…的、有…特点的"
+   ],
+   "variants": [],
+   "origin": "古英语 -ig"
+  }
+ ],
+ "words": [
+  {
+   "word": "bulk",
+   "kind": "whole",
+   "freq": 4.222,
+   "topic": "数量",
+   "parts": [],
+   "senses": [
+    {
+     "id": "bulk#n1",
+     "pos": "n.",
+     "zh": "（大的）体积，大块",
+     "uk": "bʌlk",
+     "us": "bʌlk",
+     "derive": "货物堆在一起，一大堆",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "its sheer bulk",
+       "zh": "它庞大的体积"
+      }
+     ],
+     "syn": [
+      {
+       "w": "size",
+       "pos": "n.",
+       "zh": "大小"
+      }
+     ],
+     "ant": [],
+     "forms": []
+    },
+    {
+     "id": "bulk#n2",
+     "pos": "n.",
+     "zh": "大部分",
+     "uk": "bʌlk",
+     "us": "bʌlk",
+     "derive": "一大堆，占了大头",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "the bulk of the work",
+       "zh": "大部分工作"
+      }
+     ],
+     "syn": [
+      {
+       "w": "majority",
+       "pos": "n.",
+       "zh": "大部分"
+      }
+     ],
+     "ant": [
+      {
+       "w": "minority",
+       "pos": "n.",
+       "zh": "少数"
+      }
+     ],
+     "forms": []
+    },
+    {
+     "id": "bulk#n3",
+     "pos": "n.",
+     "zh": "大量，散装",
+     "uk": "bʌlk",
+     "us": "bʌlk",
+     "derive": "整堆地买卖",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "buy in bulk",
+       "zh": "批量购买"
+      }
+     ],
+     "syn": [],
+     "ant": [],
+     "forms": []
+    }
+   ],
+   "origin": "古诺尔斯语 búlki（船上的货物）。",
+   "background": "",
+   "analysis": "",
+   "tip": "想象船舱里堆成一大堆的货物。",
+   "confuse": [
+    {
+     "w": "bulb",
+     "pos": "n.",
+     "zh": "灯泡；球茎"
+    }
+   ],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "at": {
+    "bulky": "bulk#n1"
+   }
+  },
+  {
+   "word": "bulky",
+   "kind": "split",
+   "freq": 3.5085,
+   "topic": "",
+   "parts": [
+    {
+     "part": "bulk",
+     "form": "bulk"
+    },
+    {
+     "part": "-y",
+     "form": "y"
+    }
+   ],
+   "senses": [
+    {
+     "id": "bulky#a1",
+     "pos": "adj.",
+     "zh": "体积大的，笨重的",
+     "uk": "ˈbʌlki",
+     "us": "ˈbʌlki",
+     "derive": "占地方的",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "a bulky package",
+       "zh": "笨重的包裹"
+      }
+     ],
+     "syn": [
+      {
+       "w": "cumbersome",
+       "pos": "adj.",
+       "zh": "笨重的"
+      }
+     ],
+     "ant": [
+      {
+       "w": "compact",
+       "pos": "adj.",
+       "zh": "小巧的"
+      }
+     ],
+     "forms": [
+      "bulkier",
+      "bulkiest"
+     ]
+    }
+   ],
+   "origin": "bulk + -y。",
+   "background": "",
+   "analysis": "bulk（n. 体积大）+ y（有…特点的）：体积大的。",
+   "tip": "",
+   "confuse": [],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对",
+   "up": [
+    "bulk"
+   ]
+  },
+  {
+   "word": "tilt",
+   "kind": "whole",
+   "freq": 3.7002,
+   "topic": "动作",
+   "parts": [],
+   "senses": [
+    {
+     "id": "tilt#v1",
+     "pos": "v.",
+     "zh": "倾斜，使倾斜",
+     "uk": "tɪlt",
+     "us": "tɪlt",
+     "derive": "本义“不稳”，不稳就会歪向一边",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "tilt your head",
+       "zh": "歪头"
+      }
+     ],
+     "syn": [
+      {
+       "w": "lean",
+       "pos": "v.",
+       "zh": "倾斜"
+      }
+     ],
+     "ant": [],
+     "forms": [
+      "tilts",
+      "tilted",
+      "tilting"
+     ]
+    },
+    {
+     "id": "tilt#n1",
+     "pos": "n.",
+     "zh": "倾斜",
+     "uk": "tɪlt",
+     "us": "tɪlt",
+     "derive": "由动词而来",
+     "core": true,
+     "linked": true,
+     "via": {},
+     "coll": [
+      {
+       "en": "a slight tilt",
+       "zh": "轻微的倾斜"
+      }
+     ],
+     "syn": [
+      {
+       "w": "slope",
+       "pos": "n.",
+       "zh": "斜度"
+      }
+     ],
+     "ant": [],
+     "forms": [
+      "tilts"
+     ]
+    }
+   ],
+   "origin": "来自古英语，与 tealt（不稳的）有关。",
+   "background": "",
+   "analysis": "",
+   "tip": "和 tile、title 区分：tilt 以 -lt 结尾。",
+   "confuse": [
+    {
+     "w": "title",
+     "pos": "n.",
+     "zh": "标题"
+    },
+    {
+     "w": "tile",
+     "pos": "n.",
+     "zh": "瓷砖"
+    }
+   ],
+   "source": "拆分：BAWF、Wiktionary；释义：ECDICT；词条由 AI 编写",
+   "status": "已核对"
+  }
+ ]
+}

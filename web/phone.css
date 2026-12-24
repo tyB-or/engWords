@@ -1,0 +1,40 @@
+/* 手机页面：字和按钮放大，按钮放在拇指够得着的底部。颜色沿用 style.css，跟随深浅色 */
+.phone { font-size: 17px; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+.phone main { max-width: 640px; padding: calc(12px + env(safe-area-inset-top)) 14px calc(84px + env(safe-area-inset-bottom)); }
+.phone .panel { margin: 0 0 12px; padding: 16px; } .phone .small, .phone small { font-size: 14px; } .phone h3 { font-size: 16px; margin: 0 0 4px; } .phone * + h3 { margin-top: 14px; }
+.phone .btn { min-height: 52px; justify-content: center; font-size: 17px; border-radius: 14px; } .phone button, .phone a { touch-action: manipulation; }
+.phone .btn.main:disabled { opacity: .5; }
+.p-h1 { font-size: 26px; margin: 4px 2px 12px; } .p-h1 .num { font-size: 16px; font-weight: 400; } .p-wide { display: flex; width: 100%; margin: 10px 0 0; } .p-foot { margin: 14px 4px; }
+
+.p-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; background: var(--solid); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+.p-tabs a { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 56px; text-decoration: none; color: var(--soft); font-size: 16px; }
+.p-tabs a[aria-current] { color: var(--ink); font-weight: 700; box-shadow: inset 0 3px 0 var(--ink); }
+
+.p-scopes { margin-top: 12px; } .phone .p-scope { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; text-align: left; border: 0; margin: 0 0 10px; }
+.p-scope b { display: block; font-size: 19px; } .p-scope small { display: block; color: var(--soft); line-height: 1.45; } .p-n { flex: none; text-align: center; font-size: 26px; font-weight: 700; line-height: 1.2; } .p-n small { font-weight: 400; }
+
+.p-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; margin: 0 2px 10px; } .p-bar a, .p-bar .text { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px 0 0; font-size: 17px; text-decoration: none; }
+.p-meter { flex: 1 0 100%; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; } .p-meter i { display: block; height: 100%; background: var(--good); transition: width .2s; }
+.p-card.front { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; min-height: calc(100dvh - 200px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); cursor: pointer; } .p-card.front p { margin: 0; }
+.p-title { text-align: center; } .p-title h1 { font: 700 40px/1.2 var(--en); margin: 4px 0 6px; overflow-wrap: anywhere; } .p-title h1.long { font-size: 30px; }
+.p-says { display: flex; align-items: center; justify-content: center; gap: 10px; } .p-says .ipa { display: block; font-size: 18px; } .p-says i { font: 14px var(--en); }
+.p-horn { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--fill); } .p-horn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.p-ask { font-size: 23px; line-height: 1.4; } .p-nth { text-align: center; } .p-state, .p-whole { text-align: center; margin: 6px 0 0; }
+.p-parts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 14px 0 4px; } .p-part { flex: 0 1 auto; min-width: 84px; max-width: 100%; padding: 8px 12px; border-radius: 12px; background: var(--fill); text-align: center; text-decoration: none; line-height: 1.4; }
+.p-part b { display: block; font: 700 20px/1.3 var(--en); } .p-part span { display: block; font-size: 15px; } .p-part small { color: var(--soft); }
+.p-sense { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); } .p-sense h2 { font-size: 21px; line-height: 1.4; } .p-sense h2 i { font: 500 16px var(--en); color: var(--soft); } .p-sense.extra h2 { font-weight: 500; }
+.p-coll, .p-list { list-style: none; margin: 0; padding: 0; } .p-coll li { margin-top: 10px; line-height: 1.45; } .p-coll .phr { display: block; font-size: 18px; } .p-coll li > span:last-child { color: var(--soft); }
+.p-near { display: flex; gap: 12px; margin-top: 12px; line-height: 1.5; } .p-near > b { flex: none; font-size: 15px; font-weight: 500; color: var(--soft); padding-top: 1px; } .p-near > div > span { display: block; } .p-near a { display: inline-block; padding: 3px 0; }
+.p-also .p-near { margin-top: 0; } .p-also i { font: 15px var(--en); color: var(--soft); }
+.p-more { display: flex; gap: 10px; margin-top: 18px; } .p-more .btn { flex: 1; min-height: 46px; }
+.p-acts { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; gap: 10px; background: var(--solid); border-top: 1px solid var(--line); padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); } .p-acts .btn { flex: 1; min-height: 56px; padding: 4px 8px; }
+.p-acts.above { bottom: calc(57px + env(safe-area-inset-bottom)); padding-bottom: 10px; } .p-acts.above .btn { min-height: 48px; } .running main { padding-bottom: calc(94px + env(safe-area-inset-bottom)); } .phone main:has(.p-acts.above) { padding-bottom: calc(152px + env(safe-area-inset-bottom)); }
+.p-list li { border-top: 1px solid var(--line); } .p-list li:first-child { border: 0; } .p-list a, .p-list li > div { display: block; padding: 10px 0; text-decoration: none; line-height: 1.45; } .p-list b { display: flex; align-items: center; justify-content: space-between; font: 600 18px/1.4 var(--en); } .p-list .lv { font-size: 14px; } .p-list a > span, .p-list div > span { color: var(--soft); font-size: 15px; }
+.p-fold { padding: 0 16px !important; } .p-fold summary { padding: 15px 0; font-weight: 600; cursor: pointer; } .p-fold[open] { padding-bottom: 12px !important; }
+.phone input { width: 100%; min-height: 50px; font-size: 17px; border-radius: 14px; }
+.p-chips { display: flex; gap: 8px; margin: 10px -14px 0; padding: 0 14px; overflow-x: auto; scrollbar-width: none; } .p-chips::-webkit-scrollbar { display: none; } .p-chips + .panel { margin-top: 12px; }
+.p-chips button { flex: none; min-height: 44px; min-width: 44px; padding: 4px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--solid); } .p-chips button[aria-pressed=true] { background: var(--ink); color: var(--solid); font-weight: 600; }
+.p-done h1 { margin-top: 0; }
+.phone #toast { bottom: calc(140px + env(safe-area-inset-bottom)); width: max-content; max-width: 88vw; }
+.phone .p-login { padding-top: 14vh; } .p-login h1 { text-align: center; } .p-login label { display: block; margin-bottom: 8px; font-weight: 600; } .p-login .btn { width: 100%; } .p-bad { color: var(--bad); min-height: 1.6em; }
+.p-lv { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--soft); font: 14px/1.4 system-ui, sans-serif; }

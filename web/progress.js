@@ -1,0 +1,169 @@
+// 单词情况：每个单词一行，看学得怎么样。
+import { h, show, get, post, act, toast, wordLink, endless, meanings, dropdown, headMenu } from './dom.js';
+import { marked, slipText } from './word.js';
+
+const STATE = { new: '未学', learning: '学习中', relearn: '待重学', known: '已掌握' };
+const PART = { prefix: '前缀', root: '词根', suffix: '后缀' };
+const byWord = (a, b) => a.word.localeCompare(b.word), BIG = 1e9;
+const up = f => (a, b) => (f(a) ?? BIG) - (f(b) ?? BIG), down = f => (a, b) => (f(b) ?? -BIG) - (f(a) ?? -BIG);
+const rate = r => r.n ? r.ok / r.n : undefined;
+// 每一列能怎么筛选：[名称, 条件]；没学过的词没有数据，选了条件就不显示
+const has = f => ({ yes: ['有', r => f(r) > 0], no: ['没有', r => r.n > 0 && !f(r)] });
+const FILTER = {
+  word: ['单词', { split: ['可拆的词', r => r.kind !== 'whole'], whole: ['整词', r => r.kind === 'whole'], fav: ['已收藏', r => r.fav] }],
+  state: ['状态', Object.fromEntries(Object.entries(STATE).map(([k, v]) => [k, [v, r => r.state === k]]))],
+  due: ['到期', { late: ['已逾期', r => r.due < 0], today: ['今天到期', r => r.due === 0], week: ['7 天内到期', r => r.due <= 7] }],
+  last: ['上次学习', { today: ['今天', r => r.ago === 0], week: ['7 天内', r => r.ago < 7], month: ['30 天内', r => r.ago < 30] }],
+  d: ['难度', { easy: ['容易（4 以下）', r => r.d < 4], mid: ['中等（4–7）', r => r.d >= 4 && r.d < 7], hard: ['难（7 以上）', r => r.d >= 7] }],
+  lapses: ['遗忘', has(r => r.lapses)],
+  miss: ['写错字母', has(r => r.miss)],
+  rate: ['正确率', { low: ['低于 60%', r => rate(r) < .6], mid: ['60%–90%', r => rate(r) >= .6 && rate(r) < .9], high: ['90% 以上', r => rate(r) >= .9] }],
+};
+// 排序写在哪一列的表头里：[列, 名称, 比较]
+const SORT = {
+  alpha: ['word', '按字母', byWord], freq: ['word', '常用的在前', down(r => r.freq)],
+  due: ['due', '最早到期的在前', up(r => r.due)], last: ['last', '最近学的在前', up(r => r.ago)], old: ['last', '最久没学的在前', down(r => r.ago)],
+  hard: ['d', '最难的在前', down(r => r.d)], lapses: ['lapses', '遗忘最多的在前', down(r => r.lapses)], miss: ['miss', '写错最多的在前', down(r => r.miss)], rate: ['rate', '正确率最低的在前', up(rate)],
+};
+const CLEAR = Object.fromEntries(Object.keys(FILTER).map(k => [k, '']));
+const keep = { part: '', q: '', ...CLEAR, sort: 'last', shown: 0 };      // 返回时保持原样
+let folded = true;                       // 窄屏上，放不下的列收在“筛选”里
+
+const none = () => h('span', { class: 'muted' }, '—');
+const when = d => d === undefined || d === null ? none() : d < 0 ? h('b', { class: 'late' }, `逾期 ${-d} 天`) : d === 0 ? h('b', null, '今天') : d + ' 天后';
+const date = d => !d ? none() : d.slice(0, 4) === String(new Date().getFullYear()) ? d.slice(5) : d;
+const percent = r => r.n ? Math.round(r.ok / r.n * 100) + '%' : none();
+
+// part 是从单词库点过来的部件，例如 prefix:in-
+export async function progressPage(practice, part = '', live) {
+  const cut = part.indexOf(':'), kind = part.slice(0, cut), main = part.slice(cut + 1);
+  const [data, lib] = await Promise.all([get('progress'), PART[kind] && get('table')]);
+  if (!live()) return;
+  const found = lib && lib.columns[kind].find(r => r.main === main), only = found && new Set(found.words.map(w => w[0]));
+  if ((only ? part : '') !== keep.part) {
+    if (only) Object.assign(keep, { q: '' }, CLEAR);     // 点部件过来时，先看它的全部单词
+    keep.part = only ? part : ''; keep.shown = 0;
+  }
+  let all = data.words;
+  const chosen = new Set();
+  let list = [], anchor = null, opened = false;
+  const body = h('div'), note = h('p', { class: 'muted small count' }), bar = h('div', { class: 'picked', hidden: true, role: 'region', 'aria-label': '选中的单词' });
+  const q = h('input', { type: 'search', value: keep.q, placeholder: '搜索单词或意思', 'aria-label': '搜索单词情况', oninput: () => { keep.q = q.value; draw(); } });
+  const sums = h('div', { class: 'tabs sums', role: 'group', 'aria-label': '按状态筛选' });
+  const size = change => rows(change).length;       // 换成某个条件后有多少个单词，其他条件不变
+  const counted = k => Object.entries(FILTER[k][1]).map(([v, [name]]) => [v, name, size({ [k]: v })]);
+  const set = (k, v) => { keep[k] = v; draw(); };
+  const clear = h('button', { class: 'btn only', onclick: () => { Object.assign(keep, CLEAR); draw(); q.focus(); } }, '清除筛选');
+  // 手机上放不下的列：点“筛选”展开，用普通的下拉框
+  const fold = h('button', { class: 'btn fold', onclick: () => { folded = !folded; narrow(); } });
+  const extra = h('div', { class: 'folded' });
+  const NARROW = ['last', 'd', 'lapses', 'miss', 'rate'];
+  function narrow() {
+    const n = NARROW.filter(k => keep[k]).length;
+    fold.textContent = '筛选' + (n ? ' ' + n : ''); fold.setAttribute('aria-expanded', String(!folded));
+    extra.hidden = folded;
+    if (!folded) extra.replaceChildren(...NARROW.map(k => dropdown(FILTER[k][0], keep[k], () => [['', FILTER[k][0] + '：不限'], ...counted(k)], v => set(k, v))),
+      dropdown('排序', keep.sort, () => Object.entries(SORT).map(([k, x]) => [k, x[0] === 'word' ? x[1] + (k === 'alpha' ? '排序' : '') : x[1]]), v => set('sort', v)));
+  }
+  const tools = h('div', { class: 'row tools' }, q,
+    only && h('button', { class: 'btn only', title: '取消部件筛选', 'aria-label': `取消部件筛选：${PART[kind]} ${main}`, onclick: () => location.replace('#/progress') }, PART[kind], h('b', { lang: 'en' }, main), h('span', { class: 'muted', 'aria-hidden': 'true' }, '✕')),
+    clear, fold);
+
+  // 标题右边：当前条件下各状态有多少个单词，点一下只看这个状态
+  function tally() {
+    const n = { '': 0 };
+    for (const r of rows({ state: '' })) { n['']++; n[r.state] = (n[r.state] || 0) + 1; }
+    if (!sums.childElementCount) sums.append(...Object.entries({ '': '全部', ...STATE }).map(([k, name]) => h('button', { class: 'tab', 'data-k': k, onclick: () => { keep.state = k; draw(); } }, name, h('b', { class: 'num' }))));
+    for (const b of sums.children) { b.setAttribute('aria-pressed', String(b.dataset.k === keep.state)); b.querySelector('b').textContent = n[b.dataset.k] || 0; }
+  }
+
+  const tests = f => Object.keys(FILTER).filter(k => f[k]).map(k => FILTER[k][1][f[k]][1]);
+  function rows(change) {
+    const f = { ...keep, ...change }, s = f.q.trim().toLowerCase(), must = tests(f);
+    return all.filter(r => (!only || only.has(r.word)) && (!s || r.word.includes(s) || r.senses.some(x => x[1].includes(s))) && must.every(ok => ok(r)));
+  }
+
+  /* ---------- 多选 ---------- */
+  const tick = r => { const b = body.querySelector(`tr[data-w="${CSS.escape(r.word)}"]`); if (b) { b.classList.toggle('on', chosen.has(r.word)); b.querySelector('input').checked = chosen.has(r.word); } };
+  function choose(r, on, range) {
+    const from = list.indexOf(anchor), to = list.indexOf(r);
+    const part = range && from >= 0 ? list.slice(Math.min(from, to), Math.max(from, to) + 1) : [r];
+    for (const x of part) { if (on) chosen.add(x.word); else chosen.delete(x.word); tick(x); }
+    anchor = r;
+    picked();
+  }
+  function picked() {
+    const words = list.filter(r => chosen.has(r.word)), box = body.querySelector('thead input');
+    if (box) { box.checked = words.length > 0 && words.length === list.length; box.indeterminate = words.length > 0 && words.length < list.length; }
+    bar.hidden = !words.length;
+    if (!words.length) return;
+    const names = words.map(r => r.word), known = words.every(r => r.state === 'known'), fav = words.every(r => r.fav);
+    const send = (path, on, text) => act(async () => { await post(path, { words: names, on }); toast(text); all = (await get('progress')).words; chosen.clear(); draw(true); });
+    const mark = h('button', { class: 'btn', onclick: known ? send('known', false, `${names.length} 个单词已取消掌握`) : e => {
+      if (names.length > 20 && !e.currentTarget.dataset.sure) { e.currentTarget.dataset.sure = 1; e.currentTarget.textContent = `确定，${names.length} 个都不再安排学习`; return; }
+      send('known', true, `${names.length} 个单词标为已掌握`)();
+    } }, known ? '取消掌握' : '标为已掌握');
+    bar.replaceChildren(h('span', null, '已选 ', h('b', { class: 'num' }, names.length), ' 个'), h('button', { class: 'btn main', title: '每次最多练 7 个，先练最久没练的；不影响复习排期', onclick: () => practice(names) }, names.length > 7 ? '练其中 7 个' : '只练这些'),
+      h('button', { class: 'btn', onclick: send('favorite', !fav, `${names.length} 个单词${fav ? '已取消收藏' : '已收藏'}`) }, fav ? '取消收藏' : '收藏'), mark,
+      h('button', { class: 'text', onclick: () => { chosen.clear(); list.forEach(tick); picked(); } }, '取消选择'));
+  }
+
+  /* ---------- 表格 ---------- */
+  async function detail(r, tr, arrow) {
+    const next = tr.nextElementSibling;
+    if (next && next.classList.contains('sub')) { next.remove(); arrow.setAttribute('aria-expanded', 'false'); return; }
+    if (arrow.disabled) return;
+    arrow.disabled = true;
+    try {
+      const { items, write } = await get('records', { w: r.word });
+      const facts = h('p', { class: 'record num' }, '上次学习 ', date(r.last), '　正确率 ', percent(r), r.n ? `（${r.ok} / ${r.n}）` : '');
+      tr.after(h('tr', { class: 'sub' }, h('td'), h('td', { colspan: 10 }, facts, write.length > 0 && h('table', { class: 'grid items slips' }, h('tbody', null, write.map(x => h('tr', null,
+        h('th', { scope: 'row' }, x.step === 'dictate' ? '听写' : '默写'), h('td', { class: 'num keep' }, `${x.n} 次，错 ${x.wrong} 次`), h('td', { class: 'keep' }, x.letters.length > 0 && marked(r.word, x.letters)), h('td', null, slipText(x.letters)))))),
+         items.length ? h('table', { class: 'grid items' },
+        h('thead', null, h('tr', null, ['项目', '到期', '间隔', '难度', '答过', '遗忘'].map(x => h('th', { scope: 'col' }, x)))),
+        h('tbody', null, items.map(i => h('tr', null, h('th', { scope: 'row' }, i.name), [when(i.due), i.ivl + ' 天', i.d.toFixed(1), i.reps + ' 次', i.lapses + ' 次'].map(x => h('td', { class: 'num keep' }, x))))))
+        : h('span', { class: 'muted' }, r.state === 'known' ? '筛词时或手动标为已掌握，没有复习记录。' : '还没有复习记录，学完一组后才有。'))));
+      arrow.setAttribute('aria-expanded', 'true');
+    } finally { arrow.disabled = false; }
+  }
+  function row(r) {
+    const box = h('input', { type: 'checkbox', 'aria-label': '选中 ' + r.word, checked: chosen.has(r.word), onclick: e => { e.stopPropagation(); choose(r, e.currentTarget.checked, e.shiftKey); } });
+    const arrow = h('button', { class: 'arrow', 'aria-label': r.word + ' 的各项记录', 'aria-expanded': 'false', onclick: act(async e => { e.stopPropagation(); await detail(r, tr, arrow); }) });
+    const num = (c, v) => h('td', { class: 'num keep ' + c }, v === undefined ? none() : v);
+    const tr = h('tr', { class: 'one' + (chosen.has(r.word) ? ' on' : ''), 'data-w': r.word, onmousedown: e => { if (e.shiftKey) e.preventDefault(); }, onclick: act(async e => {
+      if (e.target.closest('a')) return;
+      if (e.shiftKey || e.metaKey || e.ctrlKey) return choose(r, e.shiftKey || !chosen.has(r.word), e.shiftKey);
+      if (e.target.closest('.ck')) return choose(r, !chosen.has(r.word));
+      if (String(getSelection())) return;       // 正在选文字
+      await detail(r, tr, arrow);
+    }) }, h('td', { class: 'ck' }, box), h('th', { scope: 'row' }, wordLink(r.word), r.fav && h('span', { class: 'fav', title: '已收藏', 'aria-label': '已收藏' }, '★')), h('td', { class: 'zh' }, meanings(r.senses)),
+    h('td', null, h('span', { class: 'pill ' + r.state }, STATE[r.state])), num('', when(r.due)), num('m', date(r.last)), num('m', r.d === undefined ? undefined : r.d.toFixed(1)), num('m', r.lapses), num('m', r.miss), num('m', percent(r)), h('td', { class: 'ar' }, arrow));
+    return [tr];
+  }
+
+  function draw(same) {
+    if (opened && !same) keep.shown = 0;      // 换了条件，从头显示
+    opened = true;
+    list = rows().sort(SORT[keep.sort][2]);
+    tally();
+    clear.hidden = !Object.keys(FILTER).some(k => keep[k]);
+    narrow();
+    for (const w of [...chosen]) if (!list.some(r => r.word === w)) chosen.delete(w);     // 只操作看得到的词
+    note.textContent = list.length ? 'Shift / ⌘ 点选可多选 · 点一行看各项记录' : '';
+    const tb = h('tbody'), end = endless(list, row, tb, keep.shown, n => { keep.shown = n; });
+    const head = h('input', { type: 'checkbox', 'aria-label': '全选', onclick: e => { const on = e.currentTarget.checked; chosen.clear(); if (on) list.forEach(r => chosen.add(r.word)); body.querySelectorAll('tr.one').forEach(x => { x.classList.toggle('on', on); x.querySelector('input').checked = on; }); picked(); } });
+    // 表头：点开在这一列下面筛选和排序。正在筛选的高亮，按哪列排序就在哪列标一个箭头
+    const col = (k, c) => {
+      const [name] = FILTER[k], sorts = Object.entries(SORT).filter(([, x]) => x[0] === k).map(([v, x]) => [v, x[1]]);
+      return h('th', { scope: 'col', class: c, 'data-col': k }, headMenu(name, { on: !!keep[k], sorted: SORT[keep.sort][0] === k }, () => [
+        ['筛选', keep[k], [['', '全部', size({ [k]: '' })], ...counted(k)], v => set(k, v)], sorts.length > 0 && ['排序', keep.sort, sorts, v => set('sort', v)]].filter(Boolean)));
+    };
+    const at = document.activeElement && document.activeElement.closest('th[data-col]');
+    body.replaceChildren(h('div', { class: 'scroll' }, h('table', { class: 'grid state' }, h('thead', null, h('tr', null, h('th', { scope: 'col', class: 'ck' }, head), col('word'), h('th', { scope: 'col' }, '意思'), col('state'), col('due'), col('last', 'm'), col('d', 'm'), col('lapses', 'm'), col('miss', 'm'), col('rate', 'm'), h('th', { class: 'ar' }))), tb)), list.length ? end : h('p', { class: 'muted' }, '没有符合的单词。'));
+    if (at) { const b = body.querySelector(`th[data-col=${at.dataset.col}] button`); if (b) b.focus({ preventScroll: true }); }
+    picked();
+  }
+
+  draw();
+  show(h('div', { class: 'row title' }, h('h1', null, '单词情况'), sums), h('section', { class: 'panel' }, tools, extra, note, body), bar);
+}

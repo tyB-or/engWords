@@ -1,0 +1,2 @@
+这 6 个音效来自 https://github.com/zyronon/TypeWords 的 public/sound 文件夹（GPL-3.0），下载于 2026-12-23，内容未改。
+mech1 机械键盘1，mech2 机械键盘2，old 老式机械键盘，laptop 笔记本键盘，wrong 打错（beep.wav），right 写对（correct.wav）。

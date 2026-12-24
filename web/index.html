@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>词根拼词</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M4 16h9M13 16V7h9M13 16h9M13 16v9h9' fill='none' stroke='%231f6fd1' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <span class="brand">词根拼词</span>
+  <nav id="nav">
+    <a href="#/learn" data-tab="learn">单词卡片</a>
+    <a href="#/study" data-tab="study">学习</a>
+    <a href="#/table" data-tab="table">单词库</a>
+    <a href="#/progress" data-tab="progress">单词情况</a>
+    <a href="#/settings" data-tab="settings">设置</a>
+  </nav>
+  <div class="find"><input id="find" type="text" lang="en" placeholder="查单词" aria-label="查单词" autocomplete="off" autocapitalize="off" spellcheck="false" aria-keyshortcuts="/"><kbd class="k" aria-hidden="true">/</kbd><div id="found" class="found" hidden></div></div>
+  <section id="today" class="today" aria-label="学习情况"></section>
+</header>
+<main id="main" tabindex="-1"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
