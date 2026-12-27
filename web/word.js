@@ -1,5 +1,5 @@
 // 单词的显示：部件和单词同一行，下面是意思和连线，右边是单词信息。
-import { h, svg, act, add, get, post, toast, dot, wordLink, key } from './dom.js';
+import { h, svg, act, add, get, post, toast, knownToast, dot, wordLink, key } from './dom.js';
 import { play, prefs } from './sound.js';
 
 export const KIND = { prefix: '前缀', root: '词根', base: '基词', suffix: '后缀' };
@@ -425,12 +425,13 @@ export function turning(w, back, go) {
     one(t.next, '下一个', 'k', 'on', 1));
 }
 
-export function actions(w, reload) {
+// undone：撤销“已掌握”以后调用，这时可能已经换了单词或页面
+export function actions(w, reload, undone) {
   const fav = act(async () => { await post('favorite', { word: w.word, on: !w.fav }); await reload(); });
   const knownNow = w.state === 'known';
   const mark = act(async () => {
     await post('known', { word: w.word, on: !knownNow });
-    toast(knownNow ? `${w.word} 已加回来` : `${w.word} 标为已掌握，不再安排复习`);
+    if (knownNow) toast(`${w.word} 已加回来`); else knownToast(`${w.word} 标为已掌握，不再安排`, [w.word], undone);
     await reload();
   });
   return h('div', { class: 'acts' }, dot(w.level),

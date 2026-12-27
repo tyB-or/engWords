@@ -1,5 +1,5 @@
 // 设置页。改了立即保存，每天的数量可以选只改今天。
-import { h, show, get, post, act, toast, dropdown } from './dom.js';
+import { MAC, h, show, get, post, act, toast, dropdown, flip } from './dom.js';
 import { speak } from './word.js';
 import { soundRows } from './fx.js';
 
@@ -69,7 +69,7 @@ export async function settingsPage(refresh, live) {
 
     const fx = soundRows(v, save);
     const cap = v.review_cap > 0, keep = v.backlog_limit !== null;
-    show(h('h1', null, '设置'), h('div', { class: 'sets boxes' }, h('div', { class: 'side' },
+    show(h('h1', null, '设置'), h('div', { class: 'sets boxes' }, h('div', { class: 'col' },
       h('section', { class: 'panel' }, h('div', { class: 'row between' }, h('h2', null, '每天的数量'),
         h('div', { class: 'seg', role: 'group', 'aria-label': '修改范围' }, [[false, '以后都这样'], [true, '只改今天']].map(([x, l]) => h('button', { 'aria-pressed': String(onlyToday === x), onclick: () => scope(x) }, l)))),
       row('每天新词', [number('new_per_day', '每天新词', { daily: true }), '个单词', pick('new_per_day', [[10, '10'], [20, '20'], [50, '50']], true)], today('new_per_day')),
@@ -77,18 +77,17 @@ export async function settingsPage(refresh, live) {
       row('积压超过多少就挪回新词', [keep ? [number('backlog_limit', '积压超过多少', { max: 100000, daily: true }), '个单词'] : h('span', null, '已关闭'), h('button', { class: 'btn', onclick: () => save({ backlog_limit: keep ? null : 50 }, true) }, keep ? '关闭' : '打开')],
         today('backlog_limit') || (keep ? '复习完当天的量后，把拖得最久的单词挪回新词重学，直到不超过这个数。' : '不挪，积压会一直增加。')),
       est),
-      phone(d)),
-      h('div', { class: 'wide' }, h('section', { class: 'panel' }, h('h2', null, '学习'),
-        row('新词学哪些', pick('mix', [['both', '都学'], ['split', '只学可拆的词'], ['whole', '只学整词']]), '都学时，可拆的词和整词约 7\u00a0:\u00a03。'),
-        row('听写', pick('dictation', [[true, '开'], [false, '关']]), '关掉后不听写，只默写。'),
-        row('听写播放次数', [number('dictation_plays', '听写播放次数', { min: 1, max: 5 }), '次']),
-        row('记忆目标', [dropdown('记忆目标', v.retention, () => [...new Set([.8, .85, .9, .95, v.retention])].sort().map(x => [x, Math.round(x * 100) + '%']), x => save({ retention: x }))], '到期复习时，希望还记得的比例。越高，复习越频繁。'),
-        row('新一天开始时间', [dropdown('新一天开始时间', v.day_start, () => Array.from({ length: 13 }, (_, i) => [i, i === 0 ? '半夜 12 点' : i < 6 ? `凌晨 ${i} 点` : `${i} 点`]), x => save({ day_start: x }))])),
       h('section', { class: 'panel' }, h('h2', null, '发音和音效'),
         row('口音', [fx.accent[1], h('button', { class: 'btn', onclick: () => speak('product') }, '试听')], '只使用有道。取不到时显示“暂无发音”。'),
         row('语速', [h('input', { type: 'range', min: .5, max: 1.5, step: .1, value: v.rate, 'aria-label': '语速', onchange: e => save({ rate: Number(e.target.value) }) }), h('span', { class: 'num' }, v.rate.toFixed(1))]),
         ['autoplay', 'coll_play', 'key_sound', 'key_voice', 'effects'].map(k => row(...fx[k])))),
-      backups(d, save, number, pick)));
+      h('div', { class: 'col' }, h('section', { class: 'panel' }, h('h2', null, '学习'),
+        row('新词学哪些', pick('mix', [['both', '都学'], ['split', '只学可拆的词'], ['whole', '只学整词']]), '都学时，可拆的词和整词约 7\u00a0:\u00a03。'),
+        row('听写', flip('听写', v.dictation, x => save({ dictation: x })), '关掉后新词不听写，只默写。'),
+        row('听写播放次数', [number('dictation_plays', '听写播放次数', { min: 1, max: 5 }), '次']),
+        row('记忆目标', [dropdown('记忆目标', v.retention, () => [...new Set([.8, .85, .9, .95, v.retention])].sort().map(x => [x, Math.round(x * 100) + '%']), x => save({ retention: x }))], '到期复习时，希望还记得的比例。越高，复习越频繁。'),
+        row('新一天开始时间', [dropdown('新一天开始时间', v.day_start, () => Array.from({ length: 13 }, (_, i) => [i, i === 0 ? '半夜 12 点' : i < 6 ? `凌晨 ${i} 点` : `${i} 点`]), x => save({ day_start: x }))])),
+      backups(d, save, number, pick), phone(d))));
   }
 
   // 手机访问：设了密码才打开。密码只能在这里设置、修改和关闭
@@ -104,7 +103,7 @@ export async function settingsPage(refresh, live) {
       try { const next = await post('phone-access', { password: box.value }); toast(p.on ? '密码已修改，手机上要重新输入' : '手机访问已打开'); await redo(next); } finally { ok.disabled = false; }
     }) }, box, ok);
     return h('section', { class: 'panel' }, h('div', { class: 'row between' }, h('h2', null, '手机访问'), p.on && confirmButton('关闭', '关闭后手机打不开，下次要重新设密码。', async () => { const next = await post('phone-access', { off: true }); toast('手机访问已关闭'); await redo(next); })),
-      h('p', { class: 'muted small' }, '手机上可以刷单词、看单词、查单词库，不能拼写。手机和电脑要在同一 Wi-\u2060Fi，电脑上的程序要开着。'),
+      h('p', { class: 'muted small' }, '手机上可以刷单词、看单词、查单词库，不能拼写。手机和电脑要在同一 Wi-\u2060Fi，电脑上的程序要开着。' + (MAC ? '' : 'Windows 第一次打开时会问要不要允许联网，请勾选“专用网络”并允许，否则手机连不上。')),
       p.on && (p.error ? h('p', { class: 'late' }, p.error) : p.urls.length ? h('div', { class: 'phone-url' }, h('span', { class: 'muted small' }, '在手机浏览器里输入：'), h('b', { lang: 'en' }, p.urls[0]),
         p.urls.length > 1 && h('span', { class: 'muted small' }, '打不开时试试：', p.urls.slice(1).map((u, i) => [i > 0 && '、', h('span', { lang: 'en' }, u)])))
         : h('p', { class: 'late' }, '电脑没有连上网络，连上 Wi-Fi 后重新打开设置页，这里会显示网址。')),

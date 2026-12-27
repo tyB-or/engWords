@@ -21,10 +21,17 @@ DEFAULTS = {
     "dictation_plays": 2,
     "retention": 0.9,
     "day_start": 4,
+    "n_dictate": 20,         # 薄弱专练、随时练每次练多少个，None 表示全部
+    "n_recall": 20,
+    "n_check": 20,
+    "n_today": None,
+    "n_quiz": 20,
+    "quiz_step": "recall",   # 随机抽查考什么
     "backup_every": 1,       # 隔几天自动备份一次，0 表示关闭
     "backup_keep": 30,       # 自动备份保留几份
     "backup_dir": None,      # 备份存在哪个文件夹，None 表示默认位置
 }
+AMOUNTS = ("n_dictate", "n_recall", "n_check", "n_today", "n_quiz", "quiz_step")
 DAILY = ("new_per_day", "review_cap", "backlog_limit")
 
 
@@ -38,6 +45,10 @@ def _int(low, high):
             raise BadSetting("请输入 %d 到 %d 之间的整数" % (low, high))
         return int(v)
     return check
+
+
+def _amount(v):
+    return None if v is None else _int(1, 100000)(v)
 
 
 def _float(low, high):
@@ -78,7 +89,7 @@ def _folder(v):
         raise BadSetting("请输入文件夹的位置")
     path = os.path.expanduser(v.strip().strip("'\""))
     if not os.path.isabs(path):
-        raise BadSetting("请输入完整位置，以 / 或 ~ 开头")
+        raise BadSetting("请输入完整位置，例如 D:\\备份" if config.WINDOWS else "请输入完整位置，以 / 或 ~ 开头")
     path = os.path.normpath(path)
     if not os.path.isdir(path):
         raise BadSetting("找不到这个文件夹，请先建好")
@@ -103,6 +114,12 @@ CHECK = {
     "dictation_plays": _int(1, 5),
     "retention": _float(0.7, 0.97),
     "day_start": _int(0, 12),
+    "n_dictate": _amount,
+    "n_recall": _amount,
+    "n_check": _amount,
+    "n_today": _amount,
+    "n_quiz": _amount,
+    "quiz_step": _choice("dictate", "recall", "check"),
     "backup_every": _choice(0, 1, 3, 7),
     "backup_keep": _int(1, 365),
     "backup_dir": _folder,

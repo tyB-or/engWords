@@ -1,9 +1,10 @@
 """后端测试。全部在临时目录里运行，不联网，也不碰真实学习记录。
 
-运行：python3 -m unittest discover -s tests
+运行：python3 -m unittest tests.test_app tests.test_phone
 """
 import datetime as dt
 import http.client
+import io
 import json
 import math
 import os
@@ -14,6 +15,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import urllib.parse
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -224,7 +226,7 @@ class Library(Base):
         before = [tuple(r) for r in db.rows("SELECT * FROM cards ORDER BY id")]
         log = db.value("SELECT COUNT(*) FROM log")
         f = config.WORDS / "01-第一批.json"
-        d = json.loads(f.read_text())
+        d = json.loads(f.read_text("utf-8"))
         word = db.value("SELECT word FROM state WHERE status='learning'")
         e = next(w for w in d["words"] if w["word"] == word)
         e["senses"][0]["zh"] = "改过的意思"
@@ -233,7 +235,7 @@ class Library(Base):
         if len(core) == 3:
             core[2]["core"] = False
         e["senses"].append(extra)
-        f.write_text(json.dumps(d, ensure_ascii=False))
+        f.write_text(json.dumps(d, ensure_ascii=False), "utf-8")
         library.load()
         self.assertEqual(library.get(word)["senses"][0]["zh"], "改过的意思")
         after = [tuple(r) for r in db.rows("SELECT * FROM cards ORDER BY id")]
@@ -248,9 +250,9 @@ class Library(Base):
 
     def test_bad_library_is_refused(self):
         f = config.WORDS / "01-第一批.json"
-        d = json.loads(f.read_text())
+        d = json.loads(f.read_text("utf-8"))
         d["words"][0]["parts"][0]["form"] = "xx"
-        f.write_text(json.dumps(d, ensure_ascii=False))
+        f.write_text(json.dumps(d, ensure_ascii=False), "utf-8")
         with self.assertRaises(library.BadLibrary):
             library.load()
         self.assertEqual(db.value("SELECT COUNT(*) FROM words"), 28)
@@ -258,17 +260,17 @@ class Library(Base):
     def test_also_a_verb_form(self):
         """“也是”要写全：动词在词库里，搭配里有这个单词。写错的词库不导入。"""
         f = config.WORDS / "01-第一批.json"
-        d = json.loads(f.read_text())
+        d = json.loads(f.read_text("utf-8"))
         a, b = d["words"][0], d["words"][1]["word"]
         good = {"w": b, "pos": "v.", "zh": "意思", "form": "过去式", "coll": {"en": "be %s now" % a["word"], "zh": "中文"}}
         for bad in ({"w": "nosuchword"}, {"form": ""}, {"coll": {"en": "nothing here", "zh": "中文"}}):
             a["also"] = dict(good, **bad)
-            f.write_text(json.dumps(d, ensure_ascii=False))
+            f.write_text(json.dumps(d, ensure_ascii=False), "utf-8")
             with self.assertRaises(library.BadLibrary):
                 library.load()
         cards = db.value("SELECT COUNT(*) FROM cards")
         a["also"] = good
-        f.write_text(json.dumps(d, ensure_ascii=False))
+        f.write_text(json.dumps(d, ensure_ascii=False), "utf-8")
         library.load()
         got = server.word_page(a["word"])["also"]
         self.assertEqual((got["w"], got["coll"]["at"][0][:2]), (b, [3, 3 + len(a["word"])]))
@@ -594,8 +596,32 @@ class NewWords(Base):
         self.assertEqual((len(now["new"]), ses["item"]["step"]), (9, "spell"))
         while ses["item"]["step"] != "dictate":
             ses = self.step(ses)["session"]
-        ses = self.known([ses["item"]["w"]])            # 已经到听写，不补
+        w = ses["item"]["w"]
+        ses = self.known([w])                           # 已经到听写，不补
         self.assertEqual(ses["new"], 8)
+        study.undo_known([w])                           # 撤销后名额也还回来
+        self.assertEqual((study._passed(settings.today()), study.start()["new"]), (set(), 9))
+
+    def test_known_after_learning_brings_no_more(self):
+        """听写以后标为已掌握：不补，也不会做完又多出一小轮；当天算完成。"""
+        settings.save({"new_per_day": 6})
+        ses = study.start()
+        for step in ("dictate", "recall", "check"):
+            ses = self.until(step, ses)
+            ses = self.known([ses["item"]["w"]])
+        self.assertEqual(ses["new"], 3)
+        self.group(ses=ses)
+        o = study.overview()
+        self.assertEqual((o["new_left"], o["new_done"]), (0, 4))        # 默写过以后才标的算学过
+        self.assertIsNone(study.start())
+        self.assertTrue(stats.settle_day())
+        study.mark_known(study.phone_today()[:1])
+        study.mark_known(study._unlearned()[:2])                        # 当天学完以后再标，也不补
+        self.assertIsNone(study.start())
+        self.assertEqual(study.start(more=True)["new"], 6)              # 想多学，自己再来一轮
+        db.run("DELETE FROM sessions WHERE kind='main'")
+        self.days(1)
+        self.assertEqual(study.overview()["new_left"], 6)
 
     def test_known_last_word_and_redo(self):
         settings.save({"new_per_day": 2})
@@ -707,7 +733,7 @@ class NewWords(Base):
     def old(self, ses, phases, queue, **kw):
         """改成旧版留下的样子。"""
         s = study._load(ses["slot"])
-        for k in ("phase", "closed", "batch", "keep", "errs"):
+        for k in ("phase", "closed", "batch", "keep", "errs", "round", "slip"):
             del s[k]
         s.update({"phases": phases, "queue": queue, "unknown": [], "unsure": [], "wrong": [], "tally": None, "stages": [], "main": 0, **kw})
         study._save(s)
@@ -842,9 +868,8 @@ class Review(Base):
         w, sense = ses["item"]["w"], ses["senses"][0]
         path, _ = self.group({("check", sense)}, ses)
         self.assertEqual([(s, r) for s, x, r in path if x == w],
-                         [("check", False), ("follow", True), ("spell", True), ("check", True), ("dictate", False), ("recall", False)])
-        write = [{p[1] for p in path if p[0] == k and not p[2]} for k in ("dictate", "recall")]
-        self.assertEqual((write[0], len(write[0])), (write[1], 28))             # 拼写到期的都要听写、默写，是同一批
+                         [("check", False), ("recall", False), ("check", True)])
+        self.assertEqual([p[0] for p in path], ["check"] * 28 + ["recall"] * 28 + ["check"])      # 拼写到期的都要默写，忘了的再辨义
         c = self.cards(w)
         self.assertEqual(c[sense]["lapses"], 1)
         self.assertEqual(c[sense]["due"], settings.today() + c[sense]["ivl"])
@@ -862,6 +887,98 @@ class Review(Base):
         self.assertGreater(o["reviewed"], 0)
         self.assertEqual(o["review_goal"], goal)
 
+    def test_rounds_go_on_until_nothing_is_wrong(self):
+        """第 1 轮辨义，之后每轮先默写、再辨义，只做上一轮没过的词。"""
+        self.everything()
+        db.run("UPDATE cards SET due=due+50 WHERE kind='spell'")
+        self.days(2)
+        ses = study.start("review")
+        a, b, c = self.words(ses, "review")[:3]
+        ids = {w: [s["id"] for s in library.core_senses(w)] for w in (a, b, c)}
+        db.run("UPDATE cards SET due=? WHERE id=?", (settings.today(), c + "#spell"))
+        db.run("DELETE FROM sessions")              # 哪些词要默写，开始时就定了
+        ses = study.start("review")
+        self.assertLessEqual({a, b, c}, set(self.words(ses, "review")))
+        n, seen, dones = ses["review"], [], []
+        wrong = {(1, "check", a), (1, "check", b), (2, "recall", a), (2, "recall", c), (2, "check", b), (3, "check", a), (4, "recall", a)}
+        while ses["item"]:
+            it, lap = ses["item"], ses["round"]
+            w, bad = it["w"], (lap, it["step"], it["w"]) in wrong
+            seen.append((lap, it["step"], w))
+            dones.append(ses["track"][-1]["done"])
+            if it["step"] == "check":
+                if lap > 1:
+                    self.assertEqual(ses["senses"], ids[w][:1])             # 只考忘了的那个意思
+                ses = study.answer_check(ses["id"], ses["turn"], {i: not (bad and i == ids[w][0]) for i in ses["senses"]})["session"]
+            else:
+                ses = study.answer_typed(ses["id"], ses["turn"], "zz" if bad else w)["session"]
+            self.assertLess(len(seen), 100)
+        laps = [(r, s, sorted(x[2] for x in seen if x[:2] == (r, s))) for r, s in dict.fromkeys(x[:2] for x in seen)]
+        self.assertEqual(laps[1:], [(2, "recall", sorted([a, b, c])), (2, "check", sorted([a, b])),
+                                    (3, "recall", sorted([a, b, c])), (3, "check", sorted([a, b])),
+                                    (4, "recall", [a]), (4, "check", [a]), (5, "recall", [a]), (5, "check", [a])])
+        self.assertEqual((laps[0][:2], len(laps[0][2])), ((1, "check"), n))
+        self.assertEqual(dones, sorted(dones))
+        cards = {w: self.cards(w) for w in (a, b, c)}
+        self.assertEqual([cards[w][w + "#spell"]["lapses"] for w in (a, b, c)], [1, 0, 1])      # 只按第一次默写算
+        self.assertEqual([cards[w][ids[w][0]]["lapses"] for w in (a, b, c)], [1, 1, 0])
+        self.assertEqual(db.value("SELECT COUNT(*) FROM log WHERE word=? AND step='recall' AND first=1 AND mode='review'", (a,)), 1)
+        self.assertEqual(study.overview()["review_left"], 0)
+
+    def test_later_recall_does_not_change_the_schedule(self):
+        """第 2 轮默写对了、辨义错，第 3 轮默写又错：拼写还按第一次算；看过的提示也不带到下一轮。"""
+        self.everything()
+        self.days(2)
+        settings.save({"review_cap": 1})
+        ses = study.start("review")
+        w, ids = ses["item"]["w"], ses["senses"]
+        for lap in (1, 2):
+            if lap > 1:
+                ses = study.answer_typed(ses["id"], ses["turn"], w)["session"]
+            ses = study.answer_check(ses["id"], ses["turn"], dict.fromkeys(ses["senses"], False))["session"]
+        spell = self.cards(w)[w + "#spell"]
+        self.assertEqual((ses["round"], ses["item"]["step"], spell["last"]), (3, "recall", settings.today()))
+        study.peek(ses["id"], ses["turn"])
+        r = study.answer_typed(ses["id"], ses["turn"], w)
+        self.assertTrue(r["result"]["peeked"])
+        ses = study.answer_check(r["session"]["id"], r["session"]["turn"], dict.fromkeys(ids, True))["session"]
+        self.assertEqual((ses["round"], ses["item"]["step"], ses["peeked"]), (4, "recall", []))
+        r = study.answer_typed(ses["id"], ses["turn"], "zz")
+        r = study.slip(ses["id"], r["session"]["turn"])                        # 手误照样能更正
+        ses = study.answer_check(r["session"]["id"], r["session"]["turn"], dict.fromkeys(ids, True))["session"]
+        self.assertIsNone(ses["item"])
+        self.assertEqual(self.cards(w)[w + "#spell"], spell)
+
+    def test_old_review_goes_on_in_rounds(self):
+        """旧版做到一半的复习：考过的不再考，剩下的按轮次接着做。"""
+        self.everything()
+        self.days(2)
+        settings.save({"review_cap": 3})
+        study.start("review")
+        first = study._load("review")
+        a, b, c = first["review"]
+        q = lambda step, *ws, redo=False: [{"w": w, "step": step, "redo": redo} for w in ws]
+        cases = [
+            (dict(phase="review:check", phases=["review:dictate", "review:recall"], queue=q("check", c), redo=[a], forgot={a: [a + "#x"]}, keep=[a, b, c]),
+             [(1, "check"), (2, "recall")]),
+            (dict(phase="review:check", phases=["review:dictate", "review:recall"], queue=q("follow", a, redo=True) + q("spell", a, redo=True), forgot={a: [library.core_senses(a)[0]["id"]]}, keep=[a, b, c]),
+             [(2, "recall"), (2, "check")]),
+            (dict(phase="review:dictate", phases=["review:recall"], queue=q("dictate", b, c), keep=[a, b, c]), [(2, "recall")]),
+            (dict(phase="review:recall", phases=[], queue=q("recall", c), redo=[b], closed=[a], keep=[a, b, c]), [(2, "recall"), (3, "recall")]),
+            (dict(phase="review:recall", phases=[], queue=q("spell", b, redo=True), closed=[a, c], keep=[a, b, c]), [(3, "recall")])]
+        for change, want in cases:
+            old = json.loads(json.dumps(dict(first, **change)))
+            del old["round"], old["slip"]
+            study._save(old)
+            ses, seen = study.start("review"), []
+            self.assertEqual((ses["id"], ses["item"]), (first["id"], study.start("review")["item"]))
+            self.assertNotEqual(ses["turn"], old["turn"])
+            while ses["item"] and len(seen) < 30:
+                seen.append((ses["round"], ses["item"]["step"]))
+                ses = self.step(ses)["session"]
+            self.assertEqual(list(dict.fromkeys(seen))[:len(want)], want)
+            self.assertIsNone(ses["item"])
+
     def test_peeking_in_check_means_unknown(self):
         self.everything()
         self.days(2)
@@ -871,7 +988,7 @@ class Review(Base):
         self.assertEqual(study.start()["peeked"], [sense])
         self.step(ses)
         self.assertEqual(self.cards(w)[sense]["lapses"], 1)
-        self.assertIn(w, study._load("main")["redo"])
+        self.assertIn(w, study._load("main")["forgot"])
 
     def test_unknown_word_is_written_too(self):
         self.everything()
@@ -879,7 +996,7 @@ class Review(Base):
         db.run("UPDATE cards SET due=due+50 WHERE kind='spell'")
         self.days(2)
         path, _ = self.group({("check", w + "#n1")})
-        self.assertEqual([p[:2] for p in path if p[0] in ("dictate", "recall")], [("dictate", w), ("recall", w)])
+        self.assertEqual(path[-2:], [("recall", w, False), ("check", w, True)])
         self.assertNotEqual(self.cards(w)[w + "#spell"]["last"], settings.today())      # 拼写没到期又写对，不动
 
     def test_wrong_spelling_counts_even_if_not_due(self):
@@ -898,10 +1015,10 @@ class Review(Base):
         self.assertEqual((ses["new"], ses["review"]), (4, 4))
         path, _ = self.group(ses=ses)
         self.assertEqual([p[0] for p in path[:12]], ["follow"] * 4 + ["spell"] * 4 + ["dictate"] * 4)
-        self.assertEqual([p[0] for p in path[12:]], ["recall"] * 4 + ["check"] * 8 + ["dictate"] * 4 + ["recall"] * 4)
+        self.assertEqual([p[0] for p in path[12:]], ["recall"] * 4 + ["check"] * 8 + ["recall"] * 4)
 
     def test_review_bar(self):
-        """复习三步合成一条：只考意思的词辨义通过就算；要写的到默写通过才算。"""
+        """复习各轮合成一条：只考意思的词辨义通过就算；要写的到默写通过才算。"""
         self.everything()
         db.run("UPDATE cards SET due=due+50 WHERE kind='spell'")
         words = library.index.order[:4]
@@ -911,15 +1028,14 @@ class Review(Base):
         ses = study.start()
         self.assertEqual(ses["review"], 28)
         bad = next(w for w in self.words(ses, "review") if w not in words)
-        wrong, bars, at = {("check", s["id"]) for s in library.core_senses(bad)} | {("dictate", words[0])}, {}, []
+        wrong, bars, at = {("check", s["id"]) for s in library.core_senses(bad)} , {}, []
         while ses["item"]:
             it = ses["item"]
             bars.setdefault((it["step"], it["redo"]), self.bar(ses, "review")[:4])
             at.append(ses["track"][-1]["done"])
             ses = self.step(ses, wrong)["session"]
         done = round(23 / 28 * 100)
-        self.assertEqual(bars, {("check", False): (0, 0, 0, 28), ("follow", True): (done, 0, 0, 1), ("spell", True): (done, 0, 0, 1),
-                                ("check", True): (done, 0, 0, 1), ("dictate", False): (done, 0, 0, 5), ("recall", False): (done, 0, 0, 5)})
+        self.assertEqual(bars, {("check", False): (0, 0, 0, 28), ("recall", False): (done, 0, 0, 5), ("check", True): (96, 0, 0, 1)})
         self.assertEqual(at, sorted(at))
 
     def test_review_is_three_times_the_new_words(self):
@@ -1005,19 +1121,182 @@ class Review(Base):
         marks = lambda rows: [(r["word"], r.get("ok"), r.get("n"), r.get("d"), r.get("due")) for r in rows]
         self.assertEqual(marks(stats.situation()["words"]), marks(acc))
 
-    def test_free_modes_do_not_change_schedule(self):
+    def test_quiz_does_not_change_schedule(self):
         with self.assertRaises(ValueError):
-            study.start("shuffle")
+            study.drill("quiz")
         settings.save({"new_per_day": 5})
         self.everything()
         rows = lambda: [[tuple(r) for r in db.rows("SELECT * FROM " + x + " ORDER BY 1")] for x in ("cards", "state")]
         before = rows()
-        path, _ = self.group(ses=study.start("shuffle"))
-        self.assertEqual([p[0] for p in path], ["recall"] * 5)
-        path, end = self.group(ses=study.start("free"))
-        self.assertEqual({p[0] for p in path}, {"follow"})
+        for step in ("dictate", "recall", "check"):
+            settings.save({"quiz_step": step})
+            ses = study.drill("quiz", 3)
+            self.assertEqual([x["name"] for x in ses["track"]], [step])
+            w = ses["item"]["w"]
+            path, end = self.group({("dictate", w), ("recall", w), ("check", (ses.get("senses") or [0])[0])}, ses)
+            self.assertEqual([p[0] for p in path[:3]], [step] * 3)
+            self.assertIsNone(end["item"])
         self.assertEqual(rows(), before)
-        self.assertEqual(len(study.started_new(settings.today())), 5)
+        self.assertEqual(len(study.drill("quiz")["track"]), 1)
+        self.assertEqual(len(self.words(study.active())), 5)       # 没有上限就是全部
+
+    def test_old_free_round_can_be_finished(self):
+        for mode in ("shuffle", "free"):
+            ses = study.view(study._open("practice", mode, [["tilt"]] if mode == "free" else [], [] if mode == "free" else ["tilt"]))
+            self.assertIsNone(self.group(ses=ses)[1]["item"])
+
+    def test_only_new_shares_the_round(self):
+        settings.save({"new_per_day": 3})
+        self.everything()
+        self.days(3)
+        ses = study.start("smart")
+        self.assertEqual((ses["new"], ses["review"]), (3, 3))
+        ses = self.step(self.step(ses)["session"])["session"]
+        same = study.start("new")
+        self.assertEqual((same["id"], same["item"], [x["name"] for x in same["track"]]), (ses["id"], ses["item"], ["learn", "dictate", "recall", "check"]))
+        back = study.start("smart")
+        self.assertEqual((back["id"], back["item"], len(back["track"])), (ses["id"], ses["item"], 5))
+        path, end = self.group(ses=study.start("new"))
+        self.assertEqual((path[-1][0], end["item"]), ("check", None))       # 新词的辨义做完就停
+        self.assertEqual((study.overview()["new_left"], study.overview()["review_left"]), (0, 3))
+        self.assertFalse(stats.goal_met(study.overview()))
+        self.assertIsNone(study.start("new"))
+        ses = study.start("smart")
+        self.assertEqual((ses["part"], ses["review"]), ("review", 3))
+        self.group(ses=ses)
+        self.assertTrue(stats.goal_met(study.overview()))
+
+    def test_new_words_in_the_middle_of_review(self):
+        settings.save({"new_per_day": 3})
+        self.everything()
+        self.days(3)
+        self.group(ses=study.start("new"))
+        ses = self.step(study.start("smart"))["session"]
+        self.assertIsNone(study.start("new"))                    # 今天的新词学完了，手上的复习还在
+        self.assertEqual(study.active()["id"], ses["id"])
+        self.assertEqual(study.start("review")["id"], ses["id"])
+        settings.save({"new_per_day": 5})
+        new = study.start("new")
+        self.assertEqual((new["new"], study.active()["id"]), (2, new["id"]))
+        self.group(ses=new)
+        rest = study.start("review")
+        self.assertEqual((rest["id"], rest["item"]["w"], rest["mode"]), (ses["id"], ses["item"]["w"], "review"))
+
+    def test_often_wrong_comes_and_goes(self):
+        settings.save({"new_per_day": 3})
+        a, b, c = self.words(study.start())
+        self.group({("dictate", a), ("dictate", b), ("recall", b)})
+        names = lambda k: [x["word"] for x in study.weak(k)]
+        self.assertEqual((sorted(names("dictate")), names("recall"), names("check")), (sorted([a, b]), [b], []))
+        self.assertEqual(study.weak("recall")[0]["bad"], 1)
+        self.group({("dictate", a)}, study.drill("dictate"))      # 又错一次，排到最前
+        self.assertEqual([(x["word"], x["bad"], x["n"]) for x in study.weak("dictate")], [(a, 2, 2), (b, 1, 2)])
+        self.assertEqual(names("dictate"), [a, b])
+        self.group(ses=study.drill("dictate"))                    # 同一天对几次都只算一天
+        self.assertEqual(names("dictate"), [a, b])
+        self.days(1)
+        self.group(ses=study.drill("dictate", 1))                 # a 昨天、今天都对了
+        self.assertEqual(names("dictate"), [b])
+        self.group(ses=study.practice([a, b]))                    # 随时练的不算
+        self.assertEqual(names("dictate"), [b])
+        self.group(ses=study.drill("dictate"))
+        self.assertEqual(names("dictate"), [])
+        with self.assertRaises(ValueError):
+            study.drill("dictate")
+        study.mark_known(b)
+        self.assertEqual(names("recall"), [])                     # 已掌握的不用练
+
+    def test_weak_practice_moves_the_schedule(self):
+        settings.save({"new_per_day": 3})
+        w = self.words(study.start())[0]
+        self.group({("recall", w)})
+        self.days(1)
+        before = self.cards(w)
+        ses = study.drill("recall")
+        self.assertEqual([x["name"] for x in ses["track"]], ["recall"])
+        path, end = self.group({("recall", w)}, ses)
+        self.assertEqual([p[0] for p in path], ["recall", "follow", "spell"])
+        now = self.cards(w)
+        self.assertEqual((now[w + "#spell"]["last"], now[w + "#spell"]["lapses"]), (settings.today(), before[w + "#spell"]["lapses"] + 1))
+        self.assertEqual({k: v for k, v in now.items() if "spell" not in k}, {k: v for k, v in before.items() if "spell" not in k})
+        self.group(ses=study.drill("recall"))                     # 同一天只算第一次
+        self.assertEqual(self.cards(w), now)
+
+    def test_weak_words_count_as_review_only_when_due(self):
+        settings.save({"new_per_day": 3, "review_cap": 2})
+        w = self.words(study.start())[0]
+        self.group({("recall", w)})
+        db.run("UPDATE cards SET due=due+9 WHERE word=? AND kind='sense'", (w,))
+        self.assertEqual((self.group(ses=study.drill("recall")), study.overview()["reviewed"])[1], 0)       # 没到期
+        self.days(1)
+        self.assertIn(w, study.due_words(settings.today()))
+        self.group({("recall", w)}, study.drill("recall"))
+        self.assertEqual((study.overview()["reviewed"], study.overview()["review_goal"]), (1, 1))
+        self.assertNotIn(w, study.due_words(settings.today()))
+        self.days(1)
+        db.run("UPDATE cards SET due=? WHERE word=?", (settings.today(), w))
+        self.assertGreater(len(study.due_today(settings.today())[w]), 1)
+        self.group(ses=study.drill("recall"))
+        self.assertEqual(study.overview()["reviewed"], 0)         # 意思也到期了，还没考，不算复习过
+
+    def test_weak_check_asks_only_forgotten_meanings(self):
+        self.everything()
+        w = next(w for w in study.learned_words() if len(library.core_senses(w)) > 1)
+        i = library.core_senses(w)[1]["id"]
+        db.run("UPDATE cards SET due=? WHERE word=?", (settings.today(), w))
+        ses = study.start("review")
+        while ses["item"]["step"] != "check" or ses["item"]["w"] != w:
+            ses = self.step(ses)["session"]
+        self.group({("check", i)}, ses)
+        self.assertEqual([(x["word"], x["ids"]) for x in study.weak("check")], [(w, [i])])
+        ses = study.drill("check")
+        self.assertEqual((ses["item"]["step"], ses["senses"], [x["name"] for x in ses["track"]]), ("check", [i], ["check"]))
+        path, end = self.group({("check", i)}, ses)
+        self.assertEqual([p[0] for p in path], ["check", "follow", "spell", "check"])
+        self.assertEqual(study.weak("check")[0]["bad"], 2)
+
+    def test_weak_round_is_kept_until_another_starts(self):
+        settings.save({"new_per_day": 3})
+        a, b, c = self.words(study.start())
+        self.group({("dictate", x) for x in (a, b, c)})
+        ses = self.step(study.drill("dictate", 2))["session"]
+        self.assertEqual(study.drill("dictate", 3)["id"], ses["id"])
+        self.assertEqual(study.choices()["open"], {"dictate": {"left": 1, "of": 2, "step": "dictate"}})
+        self.assertEqual(study.drill("dictate", 3, fresh=True)["review"], 3)
+        settings.save({"dictation": False})                       # 平时不听写，专门练还是要听写
+        self.assertEqual(study.drill("dictate", 3, fresh=True)["item"]["step"], "dictate")
+
+    def test_choices(self):
+        settings.save({"new_per_day": 3})
+        x = study.choices()
+        self.assertEqual(([(b["name"], b["done"], b["of"]) for b in x["bars"]], x["main"]), ([("learn", 0, 3), ("dictate", 0, 3), ("recall", 0, 3), ("check", 0, 3), ("review", 0, 0)], False))
+        self.assertIsNone(study.active())                         # 只是看看，没有开始
+        w = study.start("new")["item"]["w"]
+        self.assertEqual([b["name"] for b in study.choices()["bars"]], ["learn", "dictate", "recall", "check", "review"])
+        self.group({("dictate", w)}, study.start("new"))
+        x = study.choices()
+        self.assertEqual([(b["done"], b["ok"], b["bad"], b["of"]) for b in x["bars"][:4]], [(1, 3, 0, 3), (1, 3, 1, 3), (1, 3, 0, 3), (1, 3, 0, 3)])
+        self.assertEqual(x["size"], {"dictate": 1, "recall": 0, "check": 0, "today": 3, "quiz": 3})
+        self.assertEqual((x["weak"]["dictate"][0]["word"], x["weak"]["dictate"][0]["bad"]), (w, 1))
+        self.assertEqual({c["word"] for c in study.flash()}, set(study.learned_words()))
+        settings.save({"n_today": 2})
+        self.assertEqual(len(study.flash()), 2)
+
+    def test_undo_known(self):
+        settings.save({"new_per_day": 3})
+        ses = self.step(study.start())["session"]
+        w = ses["item"]["w"]
+        study.mark_known([w])
+        self.assertNotIn(w, self.words(study.view(study.active())))
+        study.undo_known([w])
+        back = study.view(study.active())
+        self.assertEqual((back["item"], back["new"], study.state_of(w)["status"]), (ses["item"], 3, "new"))
+        with self.assertRaises(study.Stale):
+            study.undo_known([w])
+        study.mark_known([w])                                     # 接着作答以后再撤销：单词加回来，手上的不动
+        now = self.step(study.view(study.active()))["session"]
+        study.undo_known([w])
+        self.assertEqual((study.view(study.active())["item"], study.state_of(w)["status"]), (now["item"], "new"))
 
     def test_practice_takes_turns(self):
         words = library.index.order[:10]
@@ -1256,7 +1535,7 @@ class Stats(Base):
         self.assertEqual(stats.brief(), {"ms": 0, "total_ms": 0, "streak": 0, "stages": {}, "learned": sum(v != "new" for v in levels.values()), "words": 28})
         lists = stats.table()["lists"]
         self.assertEqual([(s["word"], s["wrong"]) for s in lists["senses"]], [(ses["item"]["w"], 1)])
-        self.assertEqual(book(), {})            # 复习时听写、默写都写对，移出
+        self.assertEqual(book(), {w: 2})        # 只有一天写对，还在
 
     def test_time_on_the_study_page(self):
         stats.add_time(9000)
@@ -1332,9 +1611,13 @@ class Stats(Base):
         w = study.start()["item"]["w"]
         self.group({("dictate", w)})
         book = lambda: [b["word"] for b in stats.table()["lists"]["book"]]
-        self.assertEqual(book(), [w])           # 之后写对一次（默写）
+        self.assertEqual(book(), [w])
         self.group(ses=study.practice([w]))
-        self.assertEqual(book(), [])            # 连续写对两次
+        self.assertEqual(book(), [w])           # 随时练的不算
+        for left in ([w], []):                  # 不同的两天都写对，移出
+            self.days(1)
+            self.group(ses=study.drill("dictate"))
+            self.assertEqual(book(), left)
 
     def test_table(self):
         t = stats.table()
@@ -1412,6 +1695,21 @@ class Backup(Base):
         self.assertEqual(con.execute("PRAGMA journal_mode").fetchone()[0], "delete")
         con.execute("PRAGMA journal_mode=WAL")
         con.close()
+        backup.clear()
+        backup.restore(name)
+        self.assertEqual(self.dump(), saved)
+
+    def test_backup_uri(self):
+        """Windows 的盘符、共享文件夹，以及名字里的特殊符号，都要能打开。"""
+        self.assertEqual(backup._uri("C:/备 份/a#1.db"), "file:///C:/%E5%A4%87%20%E4%BB%BD/a%231.db")
+        self.assertEqual(backup._uri("//nas/share/a.db"), "file:////nas/share/a.db")
+        own = TMP / "a#b?c%d" if not config.WINDOWS else TMP / "a#b%d"
+        own.mkdir()
+        self.addCleanup(shutil.rmtree, own, True)
+        self.group()
+        saved = self.dump()
+        settings.save({"backup_dir": str(own)})
+        name = backup.save()
         backup.clear()
         backup.restore(name)
         self.assertEqual(self.dump(), saved)
@@ -1505,8 +1803,7 @@ class Audio(Base):
 class Http(Base):
     def setUp(self):
         super().setUp()
-        self.srv = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
-        self.srv.daemon_threads = True
+        self.srv = server.Server(("127.0.0.1", 0), server.Handler)
         self.port = self.srv.server_address[1]
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
 
@@ -1526,6 +1823,35 @@ class Http(Base):
     def post(self, path, body):
         s, _, d = self.call("POST", path, body, **{"X-Words": "1"})
         return s, json.loads(d)
+
+    def test_page_types(self):
+        """网页文件的类型不看系统设置，Windows 注册表被改过也能打开。"""
+        old, server.mimetypes.guess_type = server.mimetypes.guess_type, lambda n: ("text/plain", None)
+        self.addCleanup(setattr, server.mimetypes, "guess_type", old)
+        for path, kind in (("/", "text/html"), ("/app.js", "text/javascript"), ("/style.css", "text/css")):
+            self.assertEqual(self.call("GET", path)[1], kind + "; charset=utf-8")
+
+    def test_follow(self):
+        """由应用启动时，应用一退出，后台也退出。"""
+        srv = server.Server(("127.0.0.1", 0), server.Handler)
+        self.addCleanup(srv.server_close)
+        old, server.sys.stdin = server.sys.stdin, io.TextIOWrapper(io.BytesIO(b""))
+        self.addCleanup(setattr, server.sys, "stdin", old)
+        threading.Timer(0.2, server.follow, [srv]).start()
+        run = threading.Thread(target=srv.serve_forever, daemon=True)
+        run.start()
+        run.join(5)
+        self.assertFalse(run.is_alive())
+
+    def test_packed_home(self):
+        """打包成应用后，学习记录不放在应用里面。"""
+        old = config.PACKED, config.MAC, config.WINDOWS
+        self.addCleanup(lambda: [setattr(config, k, v) for k, v in zip(("PACKED", "MAC", "WINDOWS"), old)])
+        self.assertEqual(config._home(), ROOT)
+        for mac, win in ((True, False), (False, True), (False, False)):
+            config.PACKED, config.MAC, config.WINDOWS = True, mac, win
+            self.assertEqual(config._home().name, "engWords")
+            self.assertNotIn(ROOT, config._home().parents)
 
     def test_sound_settings(self):
         v = self.post("/api/settings", {"changes": {"key_voice": "old", "key_sound": False, "effects": False, "coll_play": True}})[1]["values"]
@@ -1559,6 +1885,23 @@ class Http(Base):
         self.assertEqual(study.levels()["bulk"], "new")          # 有一个不对就都不改
         self.assertEqual(self.post("/api/known", {"words": ["bulk", "tilt"], "on": True})[0], 200)
         self.assertEqual((study.levels()["bulk"], study.levels()["tilt"]), ("known", "known"))
+
+    def test_search(self):
+        find = lambda q: [x["word"] for x in json.loads(self.call("GET", "/api/search?" + urllib.parse.urlencode({"q": q}))[2])]
+        w = library.index.order[0]
+        self.assertEqual(find(w)[0], w)
+        s = library.core_senses(w)[0]
+        self.assertIn(w, find(s["zh"].split("；")[0]))
+        self.assertEqual(find("没有这样的意思"), [])
+
+    def test_drill_over_http(self):
+        self.assertEqual(self.post("/api/amount", {"n_quiz": 5, "quiz_step": "check", "new_per_day": 1})[0], 200)
+        self.assertEqual([settings.current()[k] for k in ("n_quiz", "quiz_step", "new_per_day")], [5, "check", 50])
+        self.assertEqual(self.post("/api/amount", {"n_quiz": 0})[0], 400)
+        self.assertEqual(self.post("/api/drill", {"mode": "quiz"})[0], 400)
+        self.assertEqual(self.post("/api/drill", {"mode": "smart"})[0], 400)
+        self.assertEqual(json.loads(self.call("GET", "/api/choices")[2])["size"]["quiz"], 0)
+        self.assertEqual(json.loads(self.call("GET", "/api/flash")[2]), [])
 
     def test_study_over_http(self):
         ses = self.post("/api/start", {})[1]["session"]

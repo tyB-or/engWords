@@ -33,8 +33,7 @@ def _items(scope):
 
 
 def _forgotten():
-    rows = db.rows("SELECT DISTINCT card FROM log WHERE step='check' AND first=1 AND ok=0 AND day > ?", (settings.today() - 30,))
-    return [r[0] for r in rows if r[0] and r[0] in {s["id"] for s in (library.get(r[0].rsplit("#", 1)[0]) or {"senses": []})["senses"] if s["core"]}]
+    return [x["id"] for x in study.often_wrong("check")]
 
 
 def home():

@@ -1,0 +1,4 @@
+# 启动文件的换行必须和系统一致，否则打不开
+*.bat text eol=crlf
+*.command text eol=lf
+*.sh text eol=lf

@@ -1,13 +1,26 @@
 // 学习页：开始页、跟写、拼写、听写、默写、辨义和今日总结。题目和进度都由后端保存，这里只负责显示和收集答案。
-import { h, svg, show, get, post, act, toast, key, dropdown, ApiError } from './dom.js';
-import { speak, cells, isLetter, marked, slipText } from './word.js';
+import { h, svg, show, get, post, act, toast, knownToast, key, ApiError } from './dom.js';
+import { speak, cells, isLetter, marked, phraseOf, slipText } from './word.js';
 import { studyCard, details } from './card.js';
 import { refreshToday, clock, setStage } from './today.js';
 import { prefs, play, stop } from './sound.js';
 import { typeSound, wrongSound, rightSound, soundRows } from './fx.js';
 
-const MODES = [['smart', '智能学习'], ['review', '只复习'], ['shuffle', '随机复习'], ['free', '自由练习']];
-const OTHER = { practice: '只练这些', repeat: '重练本轮' };
+// 开始页左边的 8 种学习：名称、一句话说明、详细说明。快捷键就是排第几
+const GROUPS = [['今天的任务', ''], ['薄弱专练', '算进复习安排'], ['随时练', '不改动复习时间']];
+const KINDS = {
+  smart: [0, '智能学习', '先学新词，再复习', '先学新词，再复习到期的词。每天做完这个就够了。'],
+  new: [0, '只学新词', '复习留到后面', '新学、听写、默写、辨义都做，复习留到后面。'],
+  review: [0, '只复习', '只做到期的词', '第 1 轮辨义，之后每轮先默写再辨义，只做没过的词，直到没有错的。'],
+  dictate: [1, '听写常错', '听得出，写不对', '听发音写单词，再默写一遍确认。'],
+  recall: [1, '默写常错', '看意思，写不出', '看意思和搭配，写出单词。'],
+  check: [1, '辨义常错', '想不起词性和意思', '看搭配，想词性和意思。只考忘过的那个意思。'],
+  today: [2, '今日速刷', '快速过一遍今天的词', '看单词想意思，不用打字。不记得的排到后面再来一次。'],
+  quiz: [2, '随机抽查', '从学过的词里抽', '从学过的词里随机抽，看看还记得多少。'],
+};
+const IDS = Object.keys(KINDS), DAILY = ['smart', 'new', 'review'];
+const OLD = { practice: '只练这些', shuffle: '随机复习', free: '自由练习' };       // 不在上面 8 种里的，没做完可以接着做
+const kindOf = mode => mode === 'repeat' ? 'smart' : mode.split('-')[0];
 const STEP = { follow: '跟写', spell: '拼写', dictate: '听写', recall: '默写', check: '辨义' };
 const ASK = { follow: '照着写一遍', spell: '回想着写出单词', dictate: '听发音，写出单词', recall: '看意思和搭配，写出单词', check: '看搭配，想词性和意思' };
 const PART = { prefix: '前缀', root: '词根', base: '基词', suffix: '后缀' };
@@ -16,17 +29,19 @@ let card = null;                         // 现在这一题的单词
 const slipped = {};                      // 这一题写错过的字母，跳过再回来也算
 let peeking = Promise.resolve();         // “看过提示”要先记下，再交答案
 
-let straight = false;                    // 下次打开学习页时，不经过开始页，直接接着学
+// 下次打开学习页时：true 直接接着做；'carry' 做到一半的直接接着做，还没开始的先看开始页
+let straight = false;
 
 export const inFlow = () => !!keys && !keys.idle;
 export function leave() {
   if (inFlow() && location.hash.startsWith('#/word/')) straight = true;       // 看完那个单词回来，接着学
   keys = null; card = null; fxOpen = false; stop();
 }
-// 顶栏的“继续学习”：直接开始
+// 顶栏的“继续学习”，和别的页面上的回车
+export const carry = () => { straight = 'carry'; };
 document.addEventListener('click', e => {
   if (!e.target.closest('#today a.main')) return;
-  straight = true;
+  carry();
   if (location.hash === '#/study') { e.preventDefault(); act(open)(); }
 }, true);
 
@@ -56,22 +71,22 @@ const favorite = act(async () => {
 });
 
 document.addEventListener('keydown', e => {
-  if (!keys || e.target.closest('#find, [role=combobox]')) return;
+  if (!keys || e.target.closest('#find, [role=combobox], .step input')) return;
   if (e.isComposing || e.keyCode === 229) return void (keys.ime && keys.ime());
   if (e.ctrlKey && e.key.toLowerCase() === 'p') { e.preventDefault(); if (!e.repeat && keys.sound) keys.sound(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'Escape') { e.preventDefault(); if (!e.repeat && keys.peek) keys.peek(true); return; }
   if (keys.peeking && keys.peeking()) return void e.preventDefault();       // 看提示时别的键都不起作用
+  if (keys.pick && keys.pick(e)) return void e.preventDefault();
   const name = { ' ': 'space', Enter: 'enter', Tab: 'tab', Backspace: 'back', 1: 'one', 2: 'two', 3: 'three' }[e.key];
-  if ((name === 'space' || name === 'enter') && e.target.closest('a, button, summary')) return;
-  if (name === 'tab' && e.shiftKey) return;
+  if ((name === 'space' || name === 'enter') && e.target.closest('a, button:not(.pk), summary')) return;
+  if (name === 'tab' && (e.shiftKey || keys.idle)) return;
   if (name === 'back' && !keys.back) return void (keys.other && keys.other());       // 作答时是普通删除
   if (name) {
     e.preventDefault();             // 单词里没有空格和数字，不会误伤输入
     if (e.repeat) return;
     if (name === 'enter') (keys.enter || favorite)(); else if (keys[name]) keys[name]();
   } else if (keys.detail && (e.key.toLowerCase() === 'd' || e.code === 'KeyD')) { if (!e.repeat) keys.detail(); }
-  else if (keys.star && (e.key.toLowerCase() === 's' || e.code === 'KeyS')) { if (!e.repeat) favorite(); }
   else if (e.key.length === 1 && keys.other) keys.other();
 });
 const letGo = () => { if (keys && keys.peek) keys.peek(false); };
@@ -95,22 +110,25 @@ export async function open() {
   leave();
   straight = false;
   const home = await get('home');
-  ses = home.session || (await post('start')).session;
   if (location.hash !== '#/study') return;
-  if (ses && !go) lobby(home.overview); else await render();
+  ses = home.session;
+  if (ses && (go === true || go === 'carry' && ses.answered > 0)) await render(); else await lobby();
 }
 
 // 接着做题，不经过开始页
 const resume = () => { straight = true; return open(); };
 
-// 一轮做完，不停下来：今天还有没学的就接着学，都学完了才显示今日总结
+// 一轮做完。智能学习接着安排，都学完了才显示今日总结；其余的只做这一种，做完回到开始页
 async function onward() {
   keys = null;
-  if (ses.mode === 'practice') { toast('练完了'); return exit(); }
-  const was = ses.mode;
-  ses = (await post('start')).session;
-  if (ses && !['smart', 'review'].includes(was)) toast('练完了，接着学今天的单词');
-  await render();
+  const was = ses.mode, stay = kindOf(was);
+  if (was === 'practice') { toast('练完了'); return exit(); }
+  if (stay === 'smart' || stay === 'new') ses = (await post('start', { mode: stay })).session;
+  else if (stay === 'review' && (await get('home')).overview.review_left > 0) ses = (await post('start', { mode: 'review' })).session;
+  else ses = null;
+  if (ses) return render();
+  if (stay !== 'smart') toast({ new: '新词学完了', review: '复习做完了' }[stay] || '练完了');
+  await open();
 }
 
 export async function begin(session) {
@@ -119,33 +137,91 @@ export async function begin(session) {
   if (location.hash === '#/study') await render(); else { straight = true; location.hash = '#/study'; }
 }
 
-// 换一种练习，或者再来一轮
-const start = act(async (mode, more) => {
-  let next;
-  try { next = (await post('start', { mode, ...more })).session; }
-  catch (e) { await render(); throw e; }
-  if (!next && mode === 'review') { toast('没有到期的单词'); return void await render(); }
-  ses = next;
+// 开始选好的那一种
+const start = act(async (mode, { more, fresh } = {}) => {
+  if (mode === 'today') return quick();
+  try {
+    const next = (await (DAILY.includes(mode) ? post('start', { mode, more }) : post('drill', { mode, fresh }))).session;
+    if (!next) { toast(mode === 'review' ? '没有到期的单词' : '没有要学的单词'); return void await open(); }
+    ses = next;
+  } catch (e) { await open(); throw e; }
   await render();
 });
 
-// 选练习模式。开始页上选好了再开始，今日总结上选了就开始
-const modes = (set = x => start(x)) => {
-  const now = ses ? ses.mode : 'smart';
-  return h('div', { class: 'modes' }, dropdown('练习模式', now, () => OTHER[now] ? [[now, OTHER[now]], ...MODES] : MODES, set));
-};
+/* ---------- 开始页 ---------- */
 
-// 开始页：今天要学多少，做到哪一段了
-function lobby(o) {
-  let mode = ses.mode;
-  const going = ses.answered > 0, go = act(() => mode === ses.mode ? render() : start(mode));
-  keys = { idle: true, space: go, enter: go };
-  const left = (name, n, done, note) => h('div', { class: 'left-n' }, h('b', { class: 'num' }, n), h('span', null, name), h('span', { class: 'muted small' }, note || (done ? `今天已完成 ${done} 个` : '今天还没开始')));
-  const daily = ['smart', 'review', 'repeat'].includes(ses.mode);
+const PRE = [10, 20, 50];
+const big = (name, n, note) => h('div', { class: 'left-n ' + (name === '复习' ? 'due' : 'new') }, h('b', { class: 'num' }, n), h('span', null, name), h('span', { class: 'muted small' }, note));
+
+// 左边选练什么，右边是这一种的内容。今天的都做完以后，下面接着今日总结
+async function lobby() {
+  const mine = ses, [c, home] = await Promise.all([get('choices'), get('home')]);
+  if (mine !== ses || location.hash !== '#/study') return;
+  refreshToday(home);
+  const o = c.overview, set = home.settings, newOn = c.bars.slice(0, -1).some(x => x.now), done = !c.main && !c.reviewing && !o.new_left && !o.review_left;
+  const sum = done ? await get('today') : null;
+  if (mine !== ses || location.hash !== '#/study') return;
+  const more = o.unlearned > 0 || o.relearn_waiting > 0, anew = {};
+  let at = ses && !OLD[kindOf(ses.mode)] ? kindOf(ses.mode) : 'smart';
+  const size = c.size, n = k => Math.min(set['n_' + k] ?? Infinity, size[k]), wait = k => { const x = c.open[k]; return x && !anew[k] && (k !== 'quiz' || x.step === set.quiz_step) ? x : null; };
+  const how = { smart: o.new_left + o.review_left, new: o.new_left, review: o.review_left };
+  const num = k => k in how ? how[k] : wait(k) ? wait(k).left : n(k);
+
+  // 按钮上写什么、现在能不能开始
+  const goes = {
+    smart: () => done ? [more && '再来一轮', { more: true }] : [c.main ? '继续学习' : '开始学习'],
+    new: () => newOn ? ['继续学新词'] : o.new_left ? ['开始学新词'] : [more && '再来一轮新词', { more: true }],
+    review: () => c.reviewing ? ['继续复习'] : [o.review_left ? '开始复习' : o.due > 0 && '再复习一轮'],
+  };
+  const plan = k => goes[k] ? goes[k]() : wait(k) ? [`接着练 ${wait(k).left} 个`] : [size[k] > 0 && `开始 ${n(k)} 个`, { fresh: true }];
+  const go = () => { const [label, how] = plan(at); if (label) start(at, how); };
+  const NONE = { smart: '没有要学的单词', new: '没有要学的新词', review: '没有到期的单词', dictate: '没有听写常错的词', recall: '没有默写常错的词', check: '没有辨义常错的词', today: '今天还没有学过单词', quiz: '还没有学过的单词' };
+
+  const list = h('div', { class: 'kinds', role: 'radiogroup', 'aria-label': '练什么' }), side = h('div', { class: 'plan' });
+  list.append(...GROUPS.map(([name, note], g) => h('div', { role: 'group', 'aria-label': name }, h('h3', null, name, note && h('span', null, note)), IDS.filter(k => KINDS[k][0] === g).map(k =>
+    h('button', { class: 'pk', role: 'radio', 'data-k': k, onclick: () => choose(k) }, h('b', null, KINDS[k][1]), h('small', null, KINDS[k][2]), h('em', { class: 'num' }), key(IDS.indexOf(k) + 1))))));
+
+  const save = act(async (name, v) => { set[name] = v; draw(); await post('amount', { [name]: v }); });
+  // 数量：加减每次 5 个，也可以直接写
+  function amount(k) {
+    const all = size[k], now = n(k), put = v => save('n_' + k, v >= all ? null : Math.max(1, v)), box = h('input', { value: now, inputmode: 'numeric', 'aria-label': '数量', autocomplete: 'off' });
+    const step = f => () => { box.blur(); put(f(n(k))); };       // 先收下正在写的数
+    box.addEventListener('change', () => { const v = parseInt(box.value, 10); if (v > 0) put(v); else draw(); });
+    box.addEventListener('focus', () => box.select());
+    box.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); if (e.key === 'Escape') box.value = now; box.blur(); } });
+    return h('div', { class: 'line' }, h('b', null, '数量'), h('span', { class: 'step' }, h('button', { 'aria-label': '减 5 个', disabled: now <= 1, onclick: step(v => Math.ceil(v / 5) * 5 - 5) }, '−'), box, h('button', { 'aria-label': '加 5 个', disabled: now >= all, onclick: step(v => Math.floor(v / 5) * 5 + 5) }, '+')),
+      [...PRE.filter(x => x < all), all].map(x => h('button', { class: 'pre num', 'aria-pressed': String(x === now), onclick: () => { box.blur(); put(x); } }, x === all ? `全部 ${all}` : x)));
+  }
+  const worst = (k, rows) => [h('div', { class: 'weak' }, rows.map(x => h('div', null, h('b', { lang: 'en' }, x.word), h('span', null, k === 'check' ? x.zh : x.slip ? ['把 ', h('i', { lang: 'en' }, x.slip[0]), ' 写成 ', h('i', { lang: 'en' }, x.slip[1])] : '没写出来'), h('em', { class: 'num' }, `错 ${x.bad} / ${x.n} 次`)))),
+    h('p', { class: 'muted small' }, '错得多的先练。不同的两天都答对，就移出这里。')];
+
+  function draw() {
+    for (const b of list.querySelectorAll('.pk')) {
+      const k = b.dataset.k;
+      b.setAttribute('aria-checked', String(k === at)); b.tabIndex = k === at ? 0 : -1;
+      b.classList.toggle('none', !plan(k)[0]);
+      b.querySelector('em').textContent = num(k);
+    }
+    const [label] = plan(at), left = wait(at), daily = at in how;
+    const cards = [at !== 'review' && big('新词', o.new_left, o.new_done + o.relearned ? `今天已完成 ${o.new_done + o.relearned} 个` : '今天还没开始'), at !== 'new' && big('复习', o.review_left, o.reviewed ? `今天已完成 ${o.reviewed} 个` : o.review_left ? '今天还没开始' : '今天没有到期的')].filter(Boolean);
+    side.replaceChildren(...[h('h2', null, at === 'smart' ? sum ? '今天的都完成了' : '今天的学习' : KINDS[at][1]), h('p', { class: 'tell' }, at === 'smart' && sum ? wrapped(sum) : KINDS[at][3]),
+      daily && h('div', { class: 'two' + (cards.length < 2 ? ' one' : '') }, cards), daily && track(at === 'new' ? c.bars.slice(0, -1) : at === 'review' ? c.bars.slice(-1) : c.bars, null),
+      at === 'quiz' && h('div', { class: 'line' }, h('b', null, '考什么'), h('div', { class: 'seg', role: 'group', 'aria-label': '考什么' }, ['dictate', 'recall', 'check'].map(x => h('button', { 'aria-pressed': String(set.quiz_step === x), onclick: () => save('quiz_step', x) }, STEP[x])))),
+      left && h('div', { class: 'line' }, `上次的还没练完：一共 ${left.of} 个，还剩 ${left.left} 个。`, h('button', { class: 'text', onclick: () => { anew[at] = true; draw(); } }, '重新选词')),
+      !daily && !left && size[at] > 0 && amount(at), c.weak[at] && c.weak[at].length > 0 && worst(at, c.weak[at]),
+      h('div', { class: 'start' }, h('button', { class: 'btn main big', disabled: !label, onclick: go }, label || NONE[at], label && key('空格')), !label && h('span', { class: 'muted small' }, KINDS[at][0] === 1 ? '在这一步答错的词会放到这里。' : ''))].flat().filter(Boolean));
+  }
+  const choose = k => { at = k; draw(); if (document.activeElement && document.activeElement.classList.contains('pk')) list.querySelector(`[data-k=${k}]`).focus(); };
+  keys = { idle: true, space: go, enter: go, pick: e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return false;
+    const i = { ArrowDown: IDS.indexOf(at) + 1, ArrowUp: IDS.indexOf(at) - 1 + IDS.length }[e.key], k = i !== undefined ? IDS[i % IDS.length] : /^[1-8]$/.test(e.key) ? IDS[e.key - 1] : null;
+    if (k) choose(k);
+    return !!k;
+  } };
+  draw();
   undress();
-  show(h('section', { class: 'panel lobby' }, h('h2', null, daily ? '今天的学习' : '还有一轮没做完'),
-    h('div', { class: 'lefts' }, daily ? [left('新词', o.new_left, o.new_done + o.relearned), left('复习', o.review_left, o.reviewed)] : left('单词', ses.new + ses.review, 0, OTHER[ses.mode] || MODES.find(x => x[0] === ses.mode)[1])),
-    track(), h('div', { class: 'row' }, h('button', { class: 'btn main big', onclick: go }, going ? '继续学习' : '开始学习', key('空格')), h('span', { class: 'muted' }, '练习模式'), modes(x => { mode = x; }))));
+  const old = ses && OLD[ses.mode];
+  show(old && h('div', { class: 'panel stay' }, h('span', null, `还有一轮“${old}”没做完。`), h('button', { class: 'btn', onclick: act(render) }, '接着做')), h('section', { class: 'panel lobby', 'aria-label': '开始学习' }, list, side), sum && summary(sum));
   scrollTo(0, 0);
 }
 const undress = () => { document.body.classList.remove('drilling'); setStage(null); };
@@ -192,18 +268,19 @@ async function aloud(w, { word = prefs.autoplay, times = 1 } = {}) {
 
 // 进度：每个环节一条，已经闭环的单词占多少；下面的数字是眼前这一批的进度、错误、单词数
 const NAME = { learn: '新学', dictate: '听写', recall: '默写', check: '辨义', review: '复习', follow: '跟写' };
-// 只练这些、随机复习、自由练习都算练习的时间
-const stageOf = name => ['smart', 'review', 'repeat'].includes(ses.mode) ? name : 'practice';
-const track = (rows = ses.track) => h('div', { class: 'track' }, rows.map(p => {
-  const name = p.name === 'review' && ses.mode === 'practice' ? '练习' : NAME[p.name];
-  return h('div', { class: 'seg-bar' + (p.now ? ' now' : p.done >= 1 && p.of ? ' over' : ''), title: `${name}：写对 ${p.ok}，写错 ${p.bad}，共 ${p.of} 个单词` },
+// 今天的任务和薄弱专练按环节记时间，其余都算练习。mode 是 null 时是开始页
+const stageOf = (name, mode = ses.mode) => !mode || ['smart', 'new', 'review', 'repeat', 'dictate', 'recall', 'check'].includes(mode) ? name : 'practice';
+const track = (rows = ses.track, mode = ses.mode) => h('div', { class: 'track' }, rows.map(p => {
+  const name = p.name === 'review' && mode === 'practice' ? '练习' : NAME[p.name];
+  return h('div', { class: 'seg-bar' + (p.now ? ' now' : p.done >= 1 ? ' over' : ''), title: `${name}：写对 ${p.ok}，写错 ${p.bad}，共 ${p.of} 个单词` },
     h('div', { class: 'meter', role: 'progressbar', 'aria-label': name, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.floor(p.done * 100) }, h('i', { style: { width: p.done * 100 + '%' } })),
-    h('div', { class: 'seg-text' }, h('span', { class: 'seg-name' }, h('span', null, name), clock(stageOf(p.name), `今天在“${name}”用的时间`)), h('b', { class: 'num' }, `${p.ok} / `, h('span', { class: p.bad > 0 && 'late' }, p.bad), ` / ${p.of}`)));
+    h('div', { class: 'seg-text' }, h('span', { class: 'seg-name' }, h('span', null, name), clock(stageOf(p.name, mode), `今天在“${name}”用的时间`)), h('b', { class: 'num' }, `${p.ok} / `, h('span', { class: p.bad > 0 && 'late' }, p.bad), ` / ${p.of}`)));
 }));
 // 答完马上更新进度，不等按“下一个”
 const count = rows => { const el = document.querySelector('#main .track'); if (rows && el) el.replaceWith(track(rows)); };
-// 辨义时回车是看答案，收藏改用 S
-const star = (k = ses.item.step === 'check' ? 'S' : '回车') => tool('star', PIC.star, k ? `收藏（${k}）` : '收藏', favorite, { 'data-key': 'fav', 'aria-pressed': String(!!card.fav) }, k);
+const star = () => tool('star', PIC.star, '收藏（回车）', favorite, { 'data-key': 'fav', 'aria-pressed': String(!!card.fav) }, '回车');
+// 题目前面的标签：复习写第几轮、做什么；其余的只标错词重练
+const lapTag = () => { const { step, redo } = ses.item; return ses.round ? h('span', { class: 'tag-lap' }, `第 ${ses.round} 轮 · ${STEP[step]}`) : redo && h('span', { class: 'tag-redo' }, '错词重练'); };
 const bar = () => (setStage(stageOf(ses.track.find(p => p.now).name)), h('div', { class: 'flowbar' }, track(), clock('all'), h('div', { class: 'icons' },
   star(), soundBox(),
   tool('skip', PIC.skip, '跳过（Tab）', () => keys && keys.tab && keys.tab(), {}, 'Tab'), tool('detail', PIC.detail, '详情（D）：引申、其余搭配、词族、词源', () => more(), { 'aria-pressed': 'false', disabled: true }, 'D'),
@@ -229,7 +306,7 @@ async function render() {
   refreshToday();
   card = null;
   if (reading) { reading = false; stop(); }
-  if (!ses) return today();
+  if (!ses) return lobby();
   if (!ses.item) return onward();
   if (ses.skipped.length && !ses.told) {
     ses.told = true;
@@ -265,10 +342,10 @@ const later = act(async () => {
 
 const known = act(async () => {
   const w = card;
-  await post('known', { word: w.word, on: true });
-  toast(`${w.word} 标为已掌握，不再安排`);
-  const s = (await get('home')).session;
-  if (s) { accept(s); await render(); } else await resume();
+  const next = (await post('known', { word: w.word, on: true })).session;
+  // 撤销以后回到刚才那一题；已经不在做题了，就只更新这一页的数字
+  knownToast(`${w.word} 标为已掌握，不再安排`, [w.word], () => location.hash !== '#/study' ? refreshToday() : inFlow() ? resume() : open());
+  if (next && next.id === ses.id) { accept(next); await render(); } else await onward();
 });
 
 const button = (label, k, onclick, main) => h('button', { class: 'btn' + (main ? ' main' : ''), onclick }, label, k && key(k));
@@ -369,7 +446,7 @@ function writer(word, { line, box }, { ghost, live, misses, say, full, locked })
 const focusOn = box => () => { if (document.activeElement !== box) box.focus(); };
 
 function typed(w) {
-  const step = ses.item.step, follow = step === 'follow', redo = ses.item.redo;
+  const step = ses.item.step, follow = step === 'follow', lap = ses.round;
   const id = [ses.id, ses.answered, w.word].join(), misses = slipped[id] || (slipped[id] = []);
   const st = studyCard(w, step, { drill: w.drill }), box = st.box;
   const back = follow ? null : studyCard(w, null, { drill: w.drill });     // 提示和答案，叠在同一个位置
@@ -384,7 +461,7 @@ function typed(w) {
     ghost: follow, live: step !== 'recall', misses, say: t => { say.textContent = t; }, locked: () => held || busy || over,
     full: () => { if (follow || first) rightSound(); if (first) setTimeout(reveal, 350); },
   });
-  const reveal = () => { if (over || card !== w) return; over = true; wr.stop(); answered(w, first, step, false, cover); };
+  const reveal = () => { if (over || card !== w) return; over = true; wr.stop(); answered(w, first, step, false, cover, lap); };
   const send = act(async blank => {
     if (busy || held || over) return;
     if (first) { if (blank || wr.whole()) reveal(); else { wr.settle(); say.textContent = '还没写对，接着写；想不起来按 2。'; box.focus(); } return; }
@@ -405,7 +482,7 @@ function typed(w) {
       if (follow) return void await render();
       count(r.track);
       if (!blank) { if (!r.result.ok) wrongSound(); else if (!r.result.misses.length) rightSound(); }
-      if (blank || r.result.ok) { over = true; wr.stop(); return answered(w, r.result, step, blank, cover); }
+      if (blank || r.result.ok) { over = true; wr.stop(); return answered(w, r.result, step, blank, cover, lap); }
       // 默写没写对：只清掉错的字母，继续写到对为止
       first = r.result;
       wr.mend(r.result.letters.filter(x => isLetter(x.c)).map(x => x.ok && x.c));
@@ -432,7 +509,7 @@ function typed(w) {
   };
   row.append(...[button(follow ? '下一个' : '确定', '空格', () => send(false), true), !follow && button('想不起来', '2', () => send(true)),
     button('已掌握', '3', known), !follow && holding(step === 'spell' ? '看提示' : '看提示，算没记住', peek)].filter(Boolean));
-  lay([redo && h('span', { class: 'tag-redo' }, '错词重练'), ASK[step]], cover, say, row);
+  lay([lapTag(), ASK[step]], cover, say, row);
   allowMore(follow);
   if (peeked) say.textContent = '看过提示，这个词算没记住。';
   box.focus();
@@ -441,7 +518,7 @@ function typed(w) {
 
 const next = () => act(render)();
 
-function answered(w, result, step, blank, cover) {
+function answered(w, result, step, blank, cover, lap) {
   refreshToday();
   const st = studyCard(w, null, { drill: w.drill, marks: blank ? [] : result.letters });
   cover.style.minHeight = cover.offsetHeight + 'px';
@@ -459,7 +536,7 @@ function answered(w, result, step, blank, cover) {
   keys = { sound: () => speak(w.word), space: go, back: () => { if (canFix) slip(); }, detail: () => more(w) };
   const main = document.getElementById('main');
   main.querySelector('.ask').replaceWith(h('p', { class: 'ask verdict ' + (good ? 'good' : 'wrong'), role: 'status' }, h('b', null, (good ? '✓ ' : '✗ ') + text),
-    !result.ok && !blank && ['　你写的 ', h('del', { lang: 'en' }, result.typed)], !good && h('span', { class: 'muted' }, '　这一环节做完后再跟写、拼写一遍')));
+    !result.ok && !blank && ['　你写的 ', h('del', { lang: 'en' }, result.typed)], !good && h('span', { class: 'muted' }, lap ? '　下一轮再来' : '　这一环节做完后再跟写、拼写一遍')));
   main.querySelector('.say').textContent = '';
   main.querySelector('.answers').replaceChildren(button('下一个', '空格', next, true), ...(canFix ? [button('打错了，算我对', '退格', slip)] : []));
   allowMore(true); allowSkip(false);
@@ -469,12 +546,14 @@ function answered(w, result, step, blank, cover) {
 
 /* ---------- 辨义：看单词和搭配，想词性和意思 ---------- */
 
-// 回车每按一次，显示下一个意思的答案，先算记得；没想对按 2，改的是刚显示的这个。都看完再按回车就提交，有不记得的照着写一遍单词
+// 一次一个意思，按键只管现在这一个：空格看答案，先算记得，没想对按 2；想不起来直接按 2。再按空格到下一个意思。
+// 都看完就提交。复习下一轮会默写；其余的有不记得的，照着写一遍单词
 function check(w) {
-  const ids = ses.senses, picks = {}, n = ids.length, redo = ses.item.redo;
+  const ids = ses.senses, picks = {}, n = ids.length, lap = ses.round, tag = lapTag();
   const st = studyCard(w, 'check', { drill: w.drill, ids });
   const say = h('p', { class: 'say', role: 'status' }), row = h('div', { class: 'row answers' });
   let at = 0, open = false, busy = false, go = null, copying = false;
+  const fresh = () => !at && !open;        // 还没看过答案，可以跳过或标为已掌握
 
   const chip = id => st.chips.find(x => x.dataset.id === id), line = id => st.rows.find(x => x.dataset.id === id);
   function look(v = true) {    // 看答案
@@ -485,14 +564,14 @@ function check(w) {
     else st.open(line(ids[at]));
     aloud(w, { word: false });
     draw();
-    line(ids[Math.min(at + 1, n - 1)]).scrollIntoView({ block: 'nearest', behavior: 'smooth' });       // 窗口矮时，下一条也要看得见
   }
-  function on() {              // 往下走：下一个意思的答案，或者提交
+  function on() {              // 往下走：到下一个意思，或者提交
     if (at === n - 1) return void send();
-    at++;
-    look();
+    at++; open = false;
+    draw();
+    line(ids[at]).scrollIntoView({ block: 'nearest', behavior: 'smooth' });       // 窗口矮时也要看得见
   }
-  const enter = () => { if (busy || copying) return; if (open) go(); else look(); };
+  const space = () => { if (busy || copying) return; if (open) go(); else look(); };
   function judge(v) {          // 改刚显示的这个意思；还没看答案就说想不起来，先看答案
     if (busy || copying) return;
     if (!open) return look(v);
@@ -502,7 +581,7 @@ function check(w) {
   function draw() {
     ids.forEach((id, i) => {
       const c = chip(id), told = i < at || i === at && open, b = c.querySelector('.judge');
-      for (const el of [c, line(id)]) { el.classList.toggle('now', i === at && !copying); el.classList.toggle('bare', told); el.classList.toggle('next', open && i === at + 1 && !copying); }
+      for (const el of [c, line(id)]) { el.classList.toggle('now', i === at && !copying); el.classList.toggle('bare', told); }
       b.classList.toggle('unseen', !(id in picks));
       if (!(id in picks)) return;
       b.className = 'judge ' + (picks[id] ? 'yes' : 'no');
@@ -513,10 +592,10 @@ function check(w) {
     });
     if (copying) return;
     const nth = n > 1 ? `（第 ${at + 1} 个意思，共 ${n} 个）` : '', missed = open && !picks[ids[at]], last = at === n - 1;
-    document.querySelector('#main .ask').replaceChildren(...[redo && h('span', { class: 'tag-redo' }, '错词重练'), (open ? missed ? '这个意思不记得' : '词性和意思都想对了吗？没想对按 2' : ASK.check) + nth].filter(Boolean));
-    allowSkip(!open);
-    row.replaceChildren(...(open ? [button(last ? '下一个' : '看下一个意思', '回车', enter, true), missed ? button('改成记得', '1', () => judge(true)) : button('不记得', '2', () => judge(false))]
-      : [button('看答案', '回车', enter, true), button('想不起来', '2', () => judge(false)), button('已掌握', '3', known)]));
+    document.querySelector('#main .ask').replaceChildren(...[tag, (open ? missed ? '这个意思不记得' : '词性和意思都想对了吗？没想对按 2' : ASK.check) + nth].filter(Boolean));
+    allowSkip(fresh());
+    row.replaceChildren(...(open ? [button(last ? '下一个' : '下一个意思', '空格', space, true), missed ? button('改成记得', '1', () => judge(true)) : button('不记得', '2', () => judge(false))]
+      : [button('看答案', '空格', space, true), button('想不起来', '2', () => judge(false)), fresh() && button('已掌握', '3', known)].filter(Boolean)));
   }
   const send = act(async () => {
     if (busy) return;
@@ -525,7 +604,7 @@ function check(w) {
       const r = await guard(() => post('answer', { id: ses.id, turn: ses.turn, results: picks, ms: spent() }));
       if (!r) return;
       accept(r.session);
-      if (Object.values(picks).every(Boolean)) await render(); else { count(r.track); copy(); }
+      if (lap || Object.values(picks).every(Boolean)) await render(); else { count(r.track); copy(); }
     } finally { busy = false; }
   });
   // 成绩已经存好，这一遍只为加深印象，写错了不记
@@ -539,50 +618,79 @@ function check(w) {
     box.setAttribute('aria-label', '照着写 ' + w.word);
     const wr = writer(w.word, st, { ghost: true, live: true, misses: [], say: tell, locked: () => done, full: () => { rightSound(); setTimeout(end, 350); } });
     const finish = () => { if (wr.whole()) end(); else { wr.settle(); tell('照着单词写完。'); box.focus(); } };
-    document.querySelector('#main .fx-btn.star').replaceWith(star(''));       // 这时 S 是字母，回车是下一个
-    keys = { sound: () => speak(w.word), space: finish, enter: finish, other: focusOn(box), ime: () => tell('请切换到英文输入法。') };
+    keys = { sound: () => speak(w.word), space: finish, other: focusOn(box), ime: () => tell('请切换到英文输入法。') };
     document.querySelector('#main .ask').textContent = '看着意思，照着写一遍单词';
-    row.replaceChildren(button('下一个', '回车', finish, true));
+    row.replaceChildren(button('下一个', '空格', finish, true));
     box.focus();
   }
-  const first = f => () => { if (!open) f(); };
-  keys = { sound: () => speak(w.word), enter, space: enter, star: true, one: () => judge(true), two: () => judge(false), three: first(known), tab: first(later) };
+  const first = f => () => { if (fresh()) f(); };
+  keys = { sound: () => speak(w.word), space, one: () => { if (open) judge(true); }, two: () => judge(false), three: first(known), tab: first(later) };
   lay('', st.el, say, row);
   draw();
   if (document.activeElement) document.activeElement.blur();
   if (prefs.autoplay) speak(w.word);
 }
 
+/* ---------- 今日速刷 ---------- */
+
+// 看单词想意思，空格看答案，回车收藏。不记得的排到最后，直到都记得。只在这一页里记着，不写进学习记录
+async function quick() {
+  const queue = await get('flash'), total = queue.length, missed = new Set();
+  if (location.hash !== '#/study') return;
+  if (!total) { toast('今天还没有学过单词'); return; }
+  let shown = false, good = 0;
+  const box = h('section', { class: 'panel quick', 'aria-label': '今日速刷' }), say = () => speak(queue[0].word);
+  const back = () => { keys = null; stop(); return act(open)(); };
+  const next = ok => {
+    const x = queue.shift();
+    if (ok) good++; else { missed.add(x.word); queue.push(x); }
+    if (!queue.length) { toast(`刷完了，一共 ${total} 个` + (missed.size ? `，其中 ${missed.size} 个想了不止一次` : '')); return back(); }
+    shown = false; draw();
+    if (prefs.autoplay) say();
+  };
+  function draw() {
+    const x = card = queue[0], ipa = [...new Set(x.senses.map(s => s[prefs.accent]).filter(Boolean))];
+    const go = shown ? steady(() => next(true)) : () => { shown = true; draw(); };
+    keys = { space: go, two: shown ? () => next(false) : null, sound: say, pick: e => { const p = e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey && !e.altKey; if (p && !e.repeat) say(); return p; } };
+    box.replaceChildren(h('div', { class: 'quick-top' }, h('b', null, '今日速刷'), h('span', { class: 'num' }, `已记得 ${good}　不记得 `, h('span', { class: missed.size > 0 && 'late' }, missed.size), `　共 ${total}`), star(), tool('exit', PIC.exit, '退出', back)),
+      h('div', { class: 'meter', role: 'progressbar', 'aria-label': '已记得', 'aria-valuemin': 0, 'aria-valuemax': total, 'aria-valuenow': good }, h('i', { style: { width: good / total * 100 + '%' } })),
+      h('h2', { lang: 'en' }, x.word), h('button', { class: 'say-it', onclick: say, 'aria-label': '播放发音' }, ipa.map(p => h('span', { class: 'ipa' }, `/${p}/`)), ' ♪', key('P')),
+      h('div', { class: 'quick-ans', role: 'status' }, shown && x.senses.map((s, i) => h('div', { style: { '--c': `var(--c${i % 5 + 1})` } }, h('b', null, h('i', { lang: 'en' }, s.pos), ' ' + s.zh), s.coll.map(c => h('p', null, phraseOf(c), h('span', { class: 'muted' }, '　' + c.zh)))))),
+      h('div', { class: 'quick-do' }, shown ? [button('记得', '空格', () => next(true), true), button('不记得', '2', () => next(false))] : button('看意思', '空格', go, true)));
+  }
+  document.body.classList.add('drilling');
+  setStage('practice');
+  draw();
+  show(box);
+  if (document.activeElement) document.activeElement.blur();
+  scrollTo(0, 0);
+  if (prefs.autoplay) say();
+}
+
 /* ---------- 今日总结 ---------- */
 
-const PARTS = { new: '新词', review: '复习', phone: '手机刷词', practice: '练习', redo: '错词重练' };
+const PARTS = { new: '新词', review: '复习', weak: '薄弱专练', phone: '手机刷词', practice: '练习', redo: '错词重练' };
 const lasted = ms => { const s = Math.round(ms / 1000); return s < 60 ? `${s} 秒` : `${Math.floor(s / 60)} 分${s % 60 ? ` ${s % 60} 秒` : ''}`; };
 // 每个阶段一行：几个单词，几个一次做对，写错几个字母，用了多久
 const scores = rows => h('div', { class: 'scroll' }, h('table', { class: 'grid scores' },
   h('thead', null, h('tr', null, ['阶段', '单词', '一次对', '有错', '正确率', '写错字母', '作答用时'].map(x => h('th', { scope: 'col' }, x)))),
   h('tbody', null, rows.map(r => h('tr', null, h('th', { scope: 'row' }, PARTS[r.part] + ' · ' + STEP[r.step]), [r.n, r.ok, h('span', { class: r.n > r.ok && 'late' }, r.n - r.ok), Math.round(r.ok / r.n * 100) + '%', r.step === 'check' ? '—' : r.letters, lasted(r.ms)].map(x => h('td', { class: 'num keep' }, x)))))));
 
-async function today() {
-  keys = null;
-  const t = await get('today');
-  if (ses || location.hash !== '#/study') return;
-  const bad = t.words, again = () => start('smart', { more: true });
+const wrapped = t => (t.stages.length ? [`新词 ${t.new} 个`, t.relearned > 0 && `重学 ${t.relearned} 个`, `复习 ${t.reviewed} 个`, `用时 ${lasted(t.ms)}`].filter(Boolean).join('，') + '。' : '今天没有要学的单词。') + (t.all ? '词库里的单词都学过一遍了，之后按排期复习。' : '');
+
+function summary(t) {
+  const bad = t.words;
+  if (!t.stages.length) return null;
   const redo = act(async () => begin((await post('practice', { words: bad.map(x => x.word) })).session));
-  keys = { idle: true, space: () => {}, one: t.more ? again : null, two: bad.length ? redo : null };
   const row = x => {
     const fav = h('button', { class: 'text', 'aria-pressed': String(x.fav), onclick: act(async () => { await post('favorite', { word: x.word, on: !x.fav }); x.fav = !x.fav; fav.textContent = x.fav ? '★ 已收藏' : '☆ 收藏'; }) }, x.fav ? '★ 已收藏' : '☆ 收藏');
     return h('tr', null, h('th', { scope: 'row' }, marked(x.word, x.letters)), h('td', null, h('span', { class: 'muted' }, x.pos), ' ' + x.zh), h('td', { class: 'keep' }, x.steps.map(s => STEP[s]).join('、')),
       h('td', null, slipText(x.letters) || h('span', { class: 'muted' }, '想不起来或看过提示')), h('td', { class: 'keep' }, fav));
   };
-  const count = [`新词 ${t.new} 个`, t.relearned > 0 && `重学 ${t.relearned} 个`, `复习 ${t.reviewed} 个`, `用时 ${lasted(t.ms)}`].filter(Boolean).join('，');
   const laps = Object.entries({ ...NAME, phone: '手机刷词', practice: '练习' }).filter(([k]) => (t.spent || {})[k] > 0);
-  undress();
-  show(h('div', { class: 'flowbar' }, modes()), h('section', { class: 'panel done' }, h('h2', null, '今日总结'),
-    h('p', null, t.stages.length ? `今天的都完成了：${count}。` : '今天没有要学的单词。', t.all && '词库里的单词都学过一遍了，之后按排期复习。'),
-    h('div', { class: 'row' }, t.more && button('再来一轮', '1', again, true), bad.length > 0 && button(bad.length > 7 ? '重练其中 7 个错词' : '重练错词', '2', redo), h('a', { class: 'btn', href: '#/progress' }, '看单词情况')),
+  return h('section', { class: 'panel done' }, h('div', { class: 'row between' }, h('h2', null, '今日总结'), h('a', { class: 'btn', href: '#/progress' }, '看单词情况')),
     h('div', { class: 'sum-cols' }, h('div', null, laps.length > 0 && [h('h3', null, '各环节用时'), h('div', { class: 'laps' }, laps.map(([k, name]) => h('div', null, h('b', { class: 'num' }, lasted(t.spent[k])), h('span', null, name))))],
-    t.stages.length > 0 && [h('h3', null, '各阶段'), scores(t.stages)]),
-    bad.length > 0 && h('div', null, h('h3', null, '有错的单词', h('span', { class: 'num muted' }, ' ' + bad.length)), h('div', { class: 'scroll' }, h('table', { class: 'grid slipped' },
-      h('thead', null, h('tr', null, ['单词', '意思', '错在', '写错的字母', ''].map(x => h('th', { scope: 'col' }, x)))), h('tbody', null, bad.map(row))))))));
-  scrollTo(0, 0);
+      h('h3', null, '各阶段'), scores(t.stages)),
+    bad.length > 0 && h('div', null, h('div', { class: 'row between' }, h('h3', null, '有错的单词', h('span', { class: 'num muted' }, ' ' + bad.length)), h('button', { class: 'btn', onclick: redo }, bad.length > 7 ? '重练其中 7 个错词' : '重练错词')), h('div', { class: 'scroll' }, h('table', { class: 'grid slipped' },
+      h('thead', null, h('tr', null, ['单词', '意思', '错在', '写错的字母', ''].map(x => h('th', { scope: 'col' }, x)))), h('tbody', null, bad.map(row)))))));
 }

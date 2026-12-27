@@ -61,7 +61,7 @@ class PhoneStudy(Base):
         self.assertEqual((o["review_left"], o["reviewed"]), (1, len(ws) - 1))
         self.assertFalse(stats.settle_day())
         path, _ = self.group()
-        self.assertEqual([p[:2] for p in path], [("dictate", ws[0]), ("recall", ws[0])])
+        self.assertEqual([p[:2] for p in path], [("recall", ws[0])])
         self.assertEqual(study.overview()["review_left"], 0)
         self.assertTrue(stats.settle_day())
 
@@ -71,7 +71,7 @@ class PhoneStudy(Base):
             self.brush(w)
         self.assertEqual(study.overview()["review_left"], len(ws))
         path, _ = self.group()
-        self.assertEqual({p[0] for p in path}, {"dictate", "recall"})
+        self.assertEqual({p[0] for p in path}, {"recall"})
         self.assertEqual({p[1] for p in path}, set(ws))
 
     def test_cap_covers_both(self):
@@ -102,7 +102,7 @@ class PhoneStudy(Base):
         self.brush(other, False)
         path, end = self.group(ses=study.start())
         self.assertNotIn(w, [p[1] for p in path])
-        self.assertEqual([p[:2] for p in path if p[1] == other], [("dictate", other), ("recall", other)])
+        self.assertEqual([p[:2] for p in path if p[1] == other], [("recall", other)])
         self.assertIsNone(end["item"])
         self.assertTrue(stats.settle_day())
 
@@ -117,7 +117,7 @@ class PhoneStudy(Base):
         path, _ = self.group(ses=study.start())
         self.assertIn(first[0], ws)
         self.assertNotIn(first[0], [p[1] for p in path])
-        self.assertEqual([p[0] for p in path if p[1] == first[1]], ["dictate", "recall"])
+        self.assertEqual([p[0] for p in path if p[1] == first[1]], ["recall"])
 
     def test_one_of_two_senses(self):
         self.ready()
@@ -138,7 +138,7 @@ class PhoneStudy(Base):
                 if ses["item"]["step"] == "check":
                     self.assertEqual(sorted(ses["senses"]), sorted(ids[1:]))
             ses = self.step(ses)["session"]
-        self.assertEqual(path, ["check", "dictate", "recall"])
+        self.assertEqual(path, ["check", "recall"])
 
     def test_preview_matches_computer(self):
         settings.save({"new_per_day": 9})
@@ -170,6 +170,35 @@ class PhoneStudy(Base):
         w["also"] = {"w": "bulk", "pos": "v.", "zh": "意思", "form": "过去式", "coll": {"en": "contract it", "zh": "中文"}}
         for x in (phone.word("contract"), phone._card("contract")):
             self.assertEqual((x["also"]["w"], x["also"]["coll"]["at"][0][:2]), ("bulk", [0, 8]))
+
+
+class FakeSocket:
+    AF_INET = SOCK_DGRAM = None
+
+    def __init__(self, name, addresses):
+        self.name, self.addresses = name, addresses
+
+    def socket(self, *_):
+        return self
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def connect(self, _):
+        if not self.name:
+            raise OSError("没有网络")
+
+    def getsockname(self):
+        return self.name, 0
+
+    def gethostname(self):
+        return "pc"
+
+    def gethostbyname_ex(self, _):
+        return "pc", [], self.addresses
 
 
 class PhoneAccess(Base):
@@ -221,8 +250,20 @@ class PhoneAccess(Base):
         self.assertTrue(server.settings_page()["phone"]["on"])
         file = config.DATA / "phone.json"
         self.assertNotIn(self.word, file.read_text())
-        self.assertEqual(file.stat().st_mode & 0o777, 0o600)
+        if not config.WINDOWS:                       # Windows 没有这种权限位
+            self.assertEqual(file.stat().st_mode & 0o777, 0o600)
         self.assertNotIn(self.enter(), file.read_text())
+
+    def test_addresses_without_mac_tools(self):
+        """Windows 和 Linux 上：只给局域网地址，正在用的网卡排第一，代理软件的地址不算。"""
+        old = config.MAC, access.socket
+        self.addCleanup(lambda: (setattr(config, "MAC", old[0]), setattr(access, "socket", old[1])))
+        config.MAC = False
+        for name, all_, want in (("192.168.1.5", ["172.20.0.1", "192.168.1.5"], ["192.168.1.5", "172.20.0.1"]), ("198.18.0.1", ["127.0.1.1", "10.0.0.8"], ["10.0.0.8"]), (None, [], [])):
+            access.socket = FakeSocket(name, all_)
+            self.assertEqual(access.hosts(), want)
+        access.socket = old[1]
+        self.assertIsInstance(access.hosts(), list)
 
     def test_nothing_without_login(self):
         self.open()

@@ -3,6 +3,7 @@
 用现在的进度往后模拟：每词只算一张卡，每次作答按记忆概率随机对错。
 只是粗略估计，用来比较不同设置，不影响真实排期。
 """
+import functools
 import heapq
 import random
 from collections import deque
@@ -28,22 +29,27 @@ def _days(first, later, remaining):
         return 0
     if later["new_per_day"] == 0:
         return None
-    used = len(study.started_new(today)) + len(study._done(today, "relearn", "recall"))   # 今天已经用掉的名额
+    used = len(study.used_up(today))   # 今天已经用掉的名额
     reviewed = len(study.reviewed_words(today))
-    skip = 0 if first["new_per_day"] > used else 1                              # 今天的新词学完了，就从明天数起
+    known = tuple((r["due"] - today, r["s"], r["d"], r["last"] - today) for r in db.rows("""SELECT c.word, MIN(c.due) due, MIN(c.s) s, MAX(c.d) d, MAX(c.last) last FROM cards c
+                                     JOIN state t ON t.word=c.word WHERE t.status='learning' AND t.relearn IS NULL GROUP BY c.word""") if r["s"] is not None)
+    need = lambda s: (s["new_per_day"], s["review_cap"], s["backlog_limit"])
+    return _simulate(need(first), need(later), later["retention"], remaining, used, reviewed, known, len(study.relearn_words()))
+
+
+@functools.lru_cache(maxsize=32)
+def _simulate(first, later, retention, remaining, used, reviewed, known, relearn):
+    """逐天模拟。随机数固定，同样的情况结果一定相同，所以记住算过的：再次打开设置页不用重算。"""
+    skip = 0 if first[0] > used else 1                              # 今天的新词学完了，就从明天数起
     rng = random.Random(1)
-    cards, heap = {}, []
-    for i, r in enumerate(db.rows("""SELECT c.word, MIN(c.due) due, MIN(c.s) s, MAX(c.d) d, MAX(c.last) last FROM cards c
-                                     JOIN state t ON t.word=c.word WHERE t.status='learning' AND t.relearn IS NULL GROUP BY c.word""")):
-        if r["s"] is not None:
-            cards[i] = [r["s"], r["d"], r["last"] - today]
-            heapq.heappush(heap, (r["due"] - today, i))
-    again = deque()
-    for w in study.relearn_words():
+    cards, heap, again = {}, [], deque()
+    for i, (due, st, d, last) in enumerate(known):
+        cards[i] = [st, d, last]
+        heapq.heappush(heap, (due, i))
+    for _ in range(relearn):
         i = len(cards)
         cards[i] = [1.0, 6.0, -10]
         again.append(i)
-    retention = later["retention"]
 
     def answer(i, day):
         st, d, last = cards[i]
@@ -54,13 +60,13 @@ def _days(first, later, remaining):
         heapq.heappush(heap, (day + fsrs.interval(st, retention), i))
 
     for day in range(LIMIT):
-        s = later if day else first
-        cap, keep = s["review_cap"] or 10 ** 9, s["backlog_limit"]
+        per_day, review_cap, keep = later if day else first
+        cap = review_cap or 10 ** 9
         done = 0 if day else reviewed
         while heap and heap[0][0] <= day and done < cap:
             answer(heapq.heappop(heap)[1], day)
             done += 1
-        if keep is not None and s["review_cap"]:
+        if keep is not None and review_cap:
             due = []
             while heap and heap[0][0] <= day:
                 due.append(heapq.heappop(heap))
@@ -68,7 +74,7 @@ def _days(first, later, remaining):
             again.extend(i for _, i in due[:move])
             for x in due[move:]:
                 heapq.heappush(heap, x)
-        quota = s["new_per_day"] if day else max(0, s["new_per_day"] - used)
+        quota = per_day if day else max(0, per_day - used)
         while again and quota:
             i = again.popleft()             # 重学的词从头算起
             st, d = fsrs.first(fsrs.GOOD)

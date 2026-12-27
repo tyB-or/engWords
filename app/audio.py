@@ -1,5 +1,6 @@
 """发音只用有道。取到的存到本地，听过的断网也能听。"""
 import hashlib
+import os
 import re
 import subprocess
 import threading
@@ -11,6 +12,7 @@ from . import config, library
 
 URL = "https://dict.youdao.com/dictvoice?type=%d&audio=%s"
 TYPE = {"uk": 1, "us": 2}
+CURL = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "curl.exe") if config.WINDOWS else "/usr/bin/curl"
 _pool = ThreadPoolExecutor(4)
 _locks = {}
 _guard = threading.Lock()
@@ -54,7 +56,7 @@ def _download(text, accent):
     except Exception:
         # 有些 Python 没有配好证书，改用系统自带的 curl 再试一次
         try:
-            return subprocess.run(["/usr/bin/curl", "-sfL", "-m", "6", "-A", "Mozilla/5.0", url],
+            return subprocess.run([CURL, "-sfL", "-m", "6", "-A", "Mozilla/5.0", url],
                                   capture_output=True, timeout=8).stdout
         except Exception:
             return b""

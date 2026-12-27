@@ -2,6 +2,7 @@
 import datetime as dt
 import re
 import sqlite3
+import urllib.parse
 from pathlib import Path
 
 from . import config, db, library, settings
@@ -82,11 +83,16 @@ def listing():
     return sorted(out, key=lambda x: -x["ts"])
 
 
+def _uri(path):
+    """SQLite 要的文件网址。Windows 的 C:/ 前面要多一个斜杠。"""
+    return "file://" + urllib.parse.quote(path if path.startswith("/") else "/" + path, safe="/:")
+
+
 def restore(name):
     file = folder() / name
     if not NAME.match(name) or not file.is_file():
         raise ValueError("找不到这份备份")
-    src = sqlite3.connect("file:%s?mode=ro&immutable=1" % file.as_posix().replace("%", "%25").replace("?", "%3f"), uri=True)
+    src = sqlite3.connect(_uri(file.as_posix()) + "?mode=ro&immutable=1", uri=True)
     try:
         if src.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
             raise ValueError("这份备份已损坏，没有恢复")

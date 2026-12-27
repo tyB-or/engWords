@@ -1,11 +1,12 @@
 // 单词库：前缀、词根、后缀、整词，以及错词本、易忘词义、收藏三个清单。
 import { h, show, get, post, act, dot, wordLink, endless, meanings, dropdown, LEVEL } from './dom.js';
+import { openPeek, wordAt } from './peek.js';
 
 const PARTS = { prefix: '前缀', root: '词根', suffix: '后缀', whole: '整词' };
 const LISTS = { book: '错词本', senses: '易忘词义', favs: '收藏' };
 const NOTE = { book: '近 30 天写错过的单词，之后连续写对两次会移出。', senses: '近 30 天辨义时选了“不记得”的词义。', favs: '' };
 const NONE = { book: '近 30 天没有写错的单词。', senses: '近 30 天没有忘记的词义。', favs: '还没有收藏。在单词卡片上点 ☆ 就会出现在这里。' };
-const FEW = 40;
+const FEW = 40;                           // 收起时最多先放这么多，一行够用了
 const keep = { tab: 'prefix', q: '', sort: '', topic: '', shown: 0 };      // 返回时保持原样
 
 export async function tablePage(practice, live) {
@@ -29,22 +30,31 @@ export async function tablePage(practice, live) {
   };
   const one = ([w, pos, len, changed]) => h('span', { class: 'wd', title: t.zh[w] }, dot(t.levels[w]),
     wordLink(w, len === undefined || !changed ? w : [w.slice(0, pos), h('b', null, w.slice(pos, pos + len)), w.slice(pos + len)]));
-  function words(list) {
-    const box = h('div', { class: 'wds' }, list.slice(0, FEW).map(one));
-    if (list.length <= FEW) return box;
-    let rest = null;
-    const more = `展开其余 ${list.length - FEW} 个`;
-    const b = h('button', { class: 'text', 'aria-expanded': 'false', onclick: () => {
-      if (rest) {
-        rest.forEach(x => x.remove()); rest = null;
-        const tr = box.closest('tr');
-        if (tr.getBoundingClientRect().top < 0) tr.scrollIntoView({ block: 'start' });      // 收起后回到这一行，不会跳到别处
-      } else { rest = list.slice(FEW).map(one); b.before(...rest); }
-      b.textContent = rest ? '收起' : more;
-      b.setAttribute('aria-expanded', String(!!rest));
-    } }, more);
-    box.append(b);
-    return box;
+  /* 收起时只有一行，放不下的写成“+12 ⌄”；点开看全部，有几个意思的再按意思分开 */
+  const eye = new ResizeObserver(es => {
+    const seen = es.map(({ target: box }) => { const top = box.firstChild ? box.firstChild.offsetTop : 0; return box.open ? 0 : [...box.children].filter(x => x.offsetTop === top).length; });
+    es.forEach(({ target: box }, i) => { if (box.isConnected && !box.open) box.rest(seen[i]); });
+  });
+  function words(list, subs = [], covered = false) {
+    const box = h('div', { class: 'wds line' }, list.slice(0, FEW).map(one)), more = h('button', { class: 'plus', 'aria-expanded': 'false', hidden: true });
+    box.rest = seen => {
+      const n = list.length - seen;
+      more.hidden = !n && !subs.length;
+      more.textContent = n ? '+' + n : '按意思';
+      more.title = (n ? `还有 ${n} 个，点开看全部` : '点开') + (subs.length ? '，按意思分开' : '');
+    };
+    more.addEventListener('click', () => {
+      box.open = !box.open;
+      more.setAttribute('aria-expanded', String(box.open));
+      subs.forEach(x => { x.hidden = !box.open; });
+      if (!covered) { box.classList.toggle('line', !box.open); if (box.open) box.append(...list.slice(FEW).map(one)); else [...box.children].slice(FEW).forEach(x => x.remove()); }
+      if (box.open) { more.textContent = '收起'; return; }
+      box.rest([...box.children].filter(x => x.offsetTop === box.firstChild.offsetTop).length);
+      const tr = box.closest('tr');
+      if (tr.getBoundingClientRect().top < 0) tr.scrollIntoView({ block: 'start' });      // 收起后回到这一行，不会跳到别处
+    });
+    eye.observe(box);
+    return h('div', { class: 'wcell' }, box, more);
   }
 
   function sorts() {
@@ -81,10 +91,10 @@ export async function tablePage(practice, live) {
   }
 
   function partRow(r) {
-    const subs = r.groups.map(g => h('tr', { class: 'sub', hidden: true }, h('td'), h('td', null, g.meaning), h('td', null, meter(count(g.words))), h('td', null, words(g.words.map(w => [w])))));
-    const open = subs.length > 0 && h('button', { class: 'text', 'aria-expanded': 'false', onclick: e => { const on = e.currentTarget.getAttribute('aria-expanded') !== 'true'; e.currentTarget.setAttribute('aria-expanded', String(on)); e.currentTarget.textContent = on ? '收起' : '按意思展开'; subs.forEach(x => { x.hidden = !on; }); } }, '按意思展开');
+    const inAll = new Set(r.groups.flatMap(g => g.words));
+    const subs = r.groups.map(g => h('tr', { class: 'sub', hidden: true }, h('td'), h('td', null, g.meaning), h('td', null, meter(count(g.words))), h('td', null, h('div', { class: 'wds' }, g.words.map(w => one([w]))))));
     return [h('tr', null, h('th', { scope: 'row', lang: 'en' }, h('a', { class: 'wlink', href: '#/progress/' + encodeURIComponent(keep.tab + ':' + r.main), title: `在单词情况里看这 ${r.words.length} 个单词` }, r.main, r.forms.length > 0 && h('span', { class: 'muted' }, ' / ' + r.forms.join(' / ')))),
-      h('td', null, r.meanings.join('、'), open && [h('br'), open]), h('td', null, meter(r.have)), h('td', null, words(r.words))), ...subs];
+      h('td', null, r.meanings.join('、')), h('td', null, meter(r.have)), h('td', null, words(r.words, subs, r.words.every(w => inAll.has(w[0]))))), ...subs];
   }
   const wholeRow = r => [h('tr', null, h('th', { scope: 'row' }, one([r.word])), h('td', null, meanings(r.senses)), h('td', { class: 'keep' }, r.topic),
     h('td', null, r.derived.length ? words(r.derived.map(d => [d])) : h('span', { class: 'muted' }, '无')))];
@@ -115,8 +125,30 @@ export async function tablePage(practice, live) {
       h('thead', null, h('tr', null, (HEADS[keep.tab] || ['部件（含变形）', '意思', '掌握情况', '涉及的单词']).map(x => h('th', { scope: 'col' }, x)))), tb)), end));
   }
 
+  // 点单词先看预览。上一个、下一个按页面上看得到的顺序走
+  let at = null;
+  const seen = () => [...body.querySelectorAll('.wd a.wlink')].filter(a => { const box = a.closest('.wds.line'); return a.offsetParent && (!box || a.parentNode.offsetTop === box.firstChild.offsetTop); });
+  const page = {
+    step: dir => { const all = seen(), to = all[all.indexOf(at) + dir]; return at && all.includes(at) && to ? to.textContent : null; },
+    mark: w => {
+      if (at) at.classList.remove('peeking');
+      if (!w) { at = null; return; }
+      const all = seen(), i = all.indexOf(at);
+      at = [page.to, all[i + 1], all[i - 1], at].find(a => a && a.isConnected && a.textContent === w) || null;
+      page.to = null;
+      if (at) { at.classList.add('peeking'); at.scrollIntoView({ block: 'nearest' }); }
+    },
+    changed: async w => {      // 只改这个单词的标记，表格不重画，免得位置跳动
+      const next = await get('table');
+      Object.assign(t, next);
+      body.querySelectorAll('.wd a.wlink').forEach(a => { if (a.textContent === w) a.previousSibling.replaceWith(dot(t.levels[w])); });
+      groups[1].querySelector('[data-k=favs] b').textContent = total('favs');
+    },
+  };
+  body.addEventListener('click', act(async e => { const a = wordAt(e); if (a) { page.to = a; await openPeek(a.textContent, page); } }));
+
   draw();
-  show(h('div', { class: 'row title' }, h('h1', null, '单词库'), h('span', { class: 'muted' }, '共 ', h('b', { class: 'num' }, t.counts.word), ' 个单词')),
-    h('div', { class: 'row filters' }, groups, h('div', { class: 'row push' }, q, filters)),
-    h('p', { class: 'muted small' }, Object.values(LEVEL).map(([s, n]) => s + ' ' + n).join('　')), body);
+  show(h('div', { class: 'row title' }, h('h1', null, '单词库'), h('span', { class: 'muted' }, '共 ', h('b', { class: 'num' }, t.counts.word), ' 个单词'),
+      h('span', { class: 'muted small legend' }, Object.values(LEVEL).map(([s, n]) => s + ' ' + n).join('　'))),
+    h('div', { class: 'row filters' }, groups, h('div', { class: 'row push' }, q, filters)), body);
 }

@@ -1,9 +1,11 @@
 // 顶栏的学习小卡片：每个页面都显示，学习时每答一题更新一次。
-import { h, get, post, spell, key, toast, untoast } from './dom.js';
+import { h, get, post, spell, brief, key, toast, untoast } from './dom.js';
 
 const box = document.getElementById('today');
 let turn = 0;
 const WHEN = '停在学习页的时间；换到别的页面或别的程序、当天的目标完成以后都不计。手机上刷单词的时间也算';
+
+const long = (name, ms) => `${name} ${spell(ms)}。${WHEN}`;
 
 export async function refreshToday(home) {
   const mine = ++turn;
@@ -14,16 +16,16 @@ export async function refreshToday(home) {
   if (o.day !== day || !b.ms) spent = {};
   day = o.day; known(b); show();
   const learned = o.new_done + o.relearned, goal = learned + o.new_left, due = o.review_goal;
-  const stat = (label, value, of, title) => h('div', { class: 'stat', title }, h('b', { class: 'num' }, value, of !== null && h('i', null, ' / ' + of)), h('span', null, label));
-  const label = s ? (!['smart', 'review'].includes(s.mode) ? '继续练习' : '继续学习') : o.review_left || o.new_left ? '开始学习' : '今天的结果';
+  const stat = (label, value, of, title, k) => h('div', { class: 'stat', title, 'data-k': k }, h('b', { class: 'num' }, value, of !== null && h('i', null, ' / ' + of)), h('span', null, label));
+  const label = s && s.answered ? (['smart', 'new', 'review'].includes(s.mode) ? '继续学习' : '继续练习') : o.review_left || o.new_left ? '开始学习' : '今天的结果';
   const next = [
     h('div', { class: 'stats' },
-      stat('今日新词', learned, goal, '今天学过的新词 / 今天的安排' + (o.relearn_waiting || o.relearned ? '，含重学的词' : '')),
-      stat(o.backlog ? `复习·积压 ${o.backlog}` : '今日复习', o.reviewed, due, '今天复习过的单词 / 今天要复习的单词' + (o.backlog ? `；另有 ${o.backlog} 个积压` : '')),
-      stat('已学', b.learned, b.words, '学过的和标为已掌握的单词 / 词库里的单词'),
-      stat('今日时长', spell(b.ms), null, WHEN),
-      stat('累计时长', spell(b.total_ms), null, WHEN),
-      stat('连续学习', b.streak + ' 天', null, '完成当天的新词和复习，才算一天')),
+      stat('新词', learned, goal, `今天的新词：学过 ${learned} 个，一共安排 ${goal} 个` + (o.relearn_waiting || o.relearned ? '，含重学的词' : '')),
+      stat(['复习', o.backlog > 0 && h('em', { class: 'num' }, ' 积压 ' + o.backlog)], o.reviewed, due, `今天的复习：做完 ${o.reviewed} 个，一共要做 ${due} 个` + (o.backlog ? `；超出每天的量、排到以后的有 ${o.backlog} 个` : '')),
+      stat('已学', b.learned, null, `学过的和标为已掌握的单词 ${b.learned} 个，词库里一共 ${b.words} 个`),
+      stat('今日', brief(b.ms), null, long('今天学了', b.ms), 'ms'),
+      stat('累计', brief(b.total_ms), null, long('一共学了', b.total_ms), 'total_ms'),
+      stat('连续', b.streak + 'd', null, `连续学习 ${b.streak} 天。完成当天的新词和复习，才算一天`)),
     h('div', { class: 'go' }, h('a', { class: 'btn', href: '#/screen' }, '筛词'), h('a', { class: 'btn main', href: '#/study' }, label, key('回车')))];
   if (next.map(x => x.outerHTML).join('') !== box.innerHTML) box.replaceChildren(...next);      // 没有变化就不动
 }
@@ -89,9 +91,9 @@ async function store() {
   saved = 0; add(ms, 1, name);
   try {
     const b = await post('time', { ms, stage: name }, true);
-    const put = (i, text) => { const el = box.querySelectorAll('.stat b')[i]; if (el && el.textContent !== text) el.textContent = text; };
+    const put = (k, text) => { const el = box.querySelector(`[data-k=${k}] b`); if (el && el.textContent !== text) el.textContent = text; };
     add(ms, -1, name); known(b); show();
-    put(3, spell(b.ms)); put(4, spell(b.total_ms));
+    put('ms', brief(b.ms)); put('total_ms', brief(b.total_ms));
   } catch { saved += ms; add(ms, -1, name); }        // 没存上，下次一起存
 }
 setInterval(tick, 1000);

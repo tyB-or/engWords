@@ -1,0 +1,48 @@
+# 在真实的 Windows 和 Mac 上跑测试，并打包 Windows 版
+name: 测试和打包
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+        python: ["3.9", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest tests.test_app tests.test_phone
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install pyinstaller==6.13.0
+      - run: python -m PyInstaller --noconfirm --onedir --name engWords --add-data "web:web" --add-data "words:words" --exclude-module tkinter server.py
+      - name: 打开试一下
+        shell: pwsh
+        run: |
+          $env:WORDS_DATA = "$env:RUNNER_TEMP\words"
+          $p = Start-Process dist\engWords\engWords.exe -ArgumentList "--port","8765" -PassThru
+          foreach ($i in 1..60) {
+            Start-Sleep 1
+            try { $r = Invoke-RestMethod http://127.0.0.1:8765/api/home -TimeoutSec 5; break } catch { }
+          }
+          if (-not $r.first) { throw "没有启动成功" }
+          if ((Invoke-WebRequest http://127.0.0.1:8765/ -UseBasicParsing).StatusCode -ne 200) { throw "页面打不开" }
+          Stop-Process $p -Force
+      - run: Copy-Item LICENSE, 第三方授权.md dist\engWords\
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engWords-windows
+          path: dist/engWords

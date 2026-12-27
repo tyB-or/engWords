@@ -1,10 +1,12 @@
 """手机访问的密码。只存加密后的密码和登录凭证，放在 data/phone.json，不进学习记录的备份。"""
 import hashlib
 import hmac
+import ipaddress
 import json
 import os
 import re
 import secrets
+import socket
 import subprocess
 import threading
 import time
@@ -34,7 +36,7 @@ def _file():
 
 def _read():
     try:
-        d = json.loads(_file().read_text())
+        d = json.loads(_file().read_text("utf-8"))
         return d if isinstance(d, dict) else {}
     except (OSError, ValueError):
         return {}
@@ -44,7 +46,7 @@ def _write(d):
     config.DATA.mkdir(parents=True, exist_ok=True)
     tmp = _file().with_suffix(".part")
     tmp.unlink(missing_ok=True)
-    with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
+    with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as f:
         json.dump(d, f)
     tmp.replace(_file())
 
@@ -132,8 +134,29 @@ def _output(*args):
         return ""
 
 
+HOME_NETS = [ipaddress.ip_network(x) for x in ("192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12")]
+
+
+def _lan():
+    """Windows 和 Linux 上，电脑在局域网里的地址。正在上网的那块网卡排在最前。"""
+    found = []
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("192.0.2.1", 9))           # 只是问系统会走哪块网卡，不会发出数据
+            found.append(s.getsockname()[0])
+    except OSError:
+        pass
+    try:
+        found += socket.gethostbyname_ex(socket.gethostname())[2]
+    except OSError:
+        pass
+    return [x for x in dict.fromkeys(found) if any(ipaddress.ip_address(x) in n for n in HOME_NETS)]
+
+
 def hosts():
     """手机上可以输入的地址：先是电脑在 Wi-Fi 里的地址，再是电脑的名字。代理软件的虚拟网卡不算。"""
+    if not config.MAC:
+        return _lan()
     out = []
     for block in re.split(r"\n(?=\S)", _output("/sbin/ifconfig")):
         if re.match(r"en\d+:", block) and "status: active" in block:

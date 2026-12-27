@@ -55,9 +55,24 @@ def phone_access():
     return {"on": True, "urls": ["http://%s:%d" % (x, port) for x in access.hosts()] if port else [], "error": PHONE.error}
 
 
+def search(text):
+    """查词：英文按开头找，中文按意思找。意思正好就是这个词的在前，再按常用程度。"""
+    words, hits = library.index.words, []
+    if text and any("\u4e00" <= c <= "\u9fff" for c in text):
+        for w, e in words.items():
+            for s in e["senses"]:
+                if text in s["zh"]:
+                    hits.append((not s["core"], text not in re.split(r"[；，、,;（）()]", s["zh"]), -e["freq"], w, s))
+                    break
+        return [{"word": w, "pos": s["pos"], "zh": s["zh"]} for *_, w, s in sorted(hits, key=lambda x: x[:4])[:8]]
+    hits = [w for w in library.index.order if w.startswith(text)] if text else []
+    hits.sort(key=lambda w: w != text)
+    return [{"word": w, "pos": words[w]["senses"][0]["pos"], "zh": words[w]["senses"][0]["zh"]} for w in hits[:8]]
+
+
 def get(path, q):
     if path == "/api/ping":
-        return {"app": APP, "root": str(config.ROOT)}
+        return {"app": APP, "root": config.PLACE}
     if path == "/api/home":
         study.refit()
         o = study.overview()
@@ -80,15 +95,24 @@ def get(path, q):
     if path == "/api/screen":
         return study.screen_page()
     if path == "/api/search":
-        text = q["q"].strip().lower()
-        hits = [w for w in library.index.order if w.startswith(text)] if text else []
-        return hits[:8]
+        return search(q["q"].strip().lower())
+    if path == "/api/choices":
+        return study.choices()
+    if path == "/api/flash":
+        return study.flash()
     raise KeyError(path)
 
 
 def post(path, b):
     if path == "/api/start":
         return {"session": study.start(b.get("mode", "smart"), bool(b.get("more"))), "overview": study.overview()}
+    if path == "/api/drill":        # 薄弱专练、随机抽查；数量和考什么都记下来，下次还是这样
+        if b["mode"] not in study.WEAK + ("quiz",):
+            raise ValueError("没有这种练习")
+        return {"session": study.drill(b["mode"], settings.current()["n_" + b["mode"]], bool(b.get("fresh")))}
+    if path == "/api/amount":
+        settings.save({k: v for k, v in b.items() if k in settings.AMOUNTS})
+        return {}
     if path == "/api/answer":
         if "results" in b:
             r = study.answer_check(b["id"], b["turn"], b["results"], b.get("ms", 0))
@@ -123,6 +147,9 @@ def post(path, b):
             else:
                 for w in words:
                     study.unmark_known(w)
+        return {"session": study.view(study.active())}
+    if path == "/api/known-undo":
+        study.undo_known(b["words"])
         return {"session": study.view(study.active())}
     if path == "/api/screen":
         return {"quiz": study.screen_save(b["known"], b["unknown"])}
@@ -220,7 +247,8 @@ class Handler(BaseHTTPRequestHandler):
         file = (config.WEB / name).resolve()
         if config.WEB.resolve() not in file.parents or not file.is_file():
             return self._json(404, {"error": "没有这个页面"})
-        kind = {".js": "text/javascript"}.get(file.suffix) or mimetypes.guess_type(file.name)[0] or "application/octet-stream"
+        # Windows 会按注册表猜类型，常被别的软件改掉，网页用到的几种直接写明
+        kind = {".js": "text/javascript", ".css": "text/css", ".html": "text/html"}.get(file.suffix) or mimetypes.guess_type(file.name)[0] or "application/octet-stream"
         self._send(200, file.read_bytes(), kind + ("; charset=utf-8" if kind.startswith("text/") else ""), "no-cache")
 
     def do_POST(self):
@@ -388,8 +416,13 @@ class PhoneHandler(Handler):
         self._send(200, b"{}", cookie=token)
 
 
-class QuietServer(ThreadingHTTPServer):
+class Server(ThreadingHTTPServer):
     daemon_threads = True
+    # Windows 上打开这一项，两个程序会占到同一个端口；别的系统要开着，关掉后才能马上重开
+    allow_reuse_address = not config.WINDOWS
+
+
+class QuietServer(Server):
 
     def handle_error(self, request, client_address):
         if not isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):       # 手机锁屏、离开 Wi-Fi 时会断开，不用报
@@ -439,16 +472,30 @@ def running(port):
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         with opener.open("http://127.0.0.1:%d/api/ping" % port, timeout=1) as r:
             d = json.load(r)
-            return d.get("app") == APP and d.get("root") == str(config.ROOT)
+            return d.get("app") == APP and d.get("root") == config.PLACE
     except Exception:
         return False
 
 
+def follow(server):
+    """由 Mac 应用启动时：应用一退出（包括意外退出），输入就断开，这里跟着退出。"""
+    try:
+        while sys.stdin.buffer.read(1024):
+            pass
+    finally:
+        server.shutdown()
+
+
 def main():
+    for out in (sys.stdout, sys.stderr):         # 命令窗口不认识的字用别的符号代替，不能因此启动不了
+        if out is not None:
+            out.reconfigure(errors="replace")
     ap = argparse.ArgumentParser(description="词根拼词")
     ap.add_argument("--port", type=int, help="指定端口，默认从 8765 开始找空闲的")
     ap.add_argument("--open", action="store_true", help="启动后打开浏览器")
+    ap.add_argument("--app", action="store_true", help=argparse.SUPPRESS)
     args = ap.parse_args()
+    args.open = args.open or config.PACKED and not args.app      # 打包后双击运行，直接打开浏览器
     ports = [args.port] if args.port else PORTS
     for port in ports:
         if running(port):
@@ -459,13 +506,12 @@ def main():
     server = None
     for port in ports:
         try:
-            server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+            server = Server(("127.0.0.1", port), Handler)
             break
         except OSError:
             continue
     if server is None:
         sys.exit("端口 %s 都被占用了，请用 --port 指定别的端口" % "、".join(map(str, ports)))
-    server.daemon_threads = True
     count = library.load()
     backup.daily()
     PHONE.start()
@@ -473,6 +519,8 @@ def main():
     print("词根拼词已启动：%s（%d 个单词）\n关闭这个窗口就会退出，学习记录已随时保存。" % (url, count), flush=True)
     if args.open:
         threading.Timer(0.3, webbrowser.open, [url]).start()
+    if args.app:
+        threading.Thread(target=follow, args=(server,), daemon=True).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

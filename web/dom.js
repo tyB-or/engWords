@@ -1,4 +1,6 @@
 // 小工具：建元素、请求后端、提示。所有文字都用文本节点写入，不拼 HTML。
+export const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+
 export function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -59,9 +61,11 @@ export const post = (path, body, keepalive = false) => send('/api/' + path, {
 });
 
 let timer;
-export function toast(text, ms = 3200) {
+// action 是提示里的一个按钮：[名称, 点了做什么]
+export function toast(text, ms = 3200, action) {
   const el = document.getElementById('toast');
-  el.textContent = text;
+  el.replaceChildren(text);
+  if (action) el.append(h('button', { class: 'undo', onmousedown: e => e.preventDefault(), onclick: () => { untoast(); action[1](); } }, action[0]));
   el.classList.add('on');
   clearTimeout(timer);
   if (ms) timer = setTimeout(() => el.classList.remove('on'), ms);      // 0 表示一直显示，等下一条换掉它
@@ -73,6 +77,9 @@ export const act = fn => async (...a) => {
   try { return await fn(...a); } catch (e) { toast(e.message || String(e), 5000); }
 };
 
+// 标为已掌握后的提示，5 秒内可以撤销。after 收到撤销以后手上的那一轮
+export const knownToast = (text, words, after) => toast(text, 5000, ['撤销', act(async () => { const r = await post('known-undo', { words }); toast('已撤销'); await after(r.session); })]);
+
 export const LEVEL = { new: ['○', '未学'], learning: ['◐', '学习中'], known: ['●', '已掌握'] };
 export const dot = level => h('span', { class: 'lv lv-' + level, title: LEVEL[level][1], 'aria-label': LEVEL[level][1] }, LEVEL[level][0]);
 export const wordLink = (w, ...kids) => h('a', { href: '#/word/' + encodeURIComponent(w), class: 'wlink', lang: 'en' }, kids.length ? kids : w);
@@ -83,6 +90,13 @@ export const spell = ms => {      // 小卡片里的时长，写得短一些
   const m = Math.round(ms / 60000);
   return m < 1 ? (ms ? '<1 分' : '0 分') : m < 60 ? m + ' 分' : Math.floor(m / 60) + ' 时' + (m % 60 ? ' ' + m % 60 + ' 分' : '');
 };
+// 顶栏里的时长，更短：6m、4h15m；满 100 小时只写小时
+export const brief = ms => {
+  const m = Math.round(ms / 60000), hours = Math.floor(m / 60);
+  return m < 1 ? (ms ? '<1m' : '0m') : m < 60 ? m + 'm' : hours + 'h' + (hours < 100 && m % 60 ? m % 60 + 'm' : '');
+};
+// 滑动开关
+export const flip = (label, on, set) => h('button', { type: 'button', class: 'switch', role: 'switch', 'aria-checked': String(on), 'aria-label': label, onclick: () => set(!on) });
 // 长表格：滚到接近底部时自动接着加载。make 把一条数据变成几行，start 是一开始就显示多少条
 export function endless(list, make, tbody, start, onMore) {
   const PAGE = 100, end = h('div', { class: 'end' });

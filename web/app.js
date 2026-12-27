@@ -1,5 +1,5 @@
 // 页面切换、快捷键、查词，以及学习页在流程之外的样子（自由查看 + 筛词）。
-import { h, show, onShow, get, post, act, toast, wordLink } from './dom.js';
+import { h, show, onShow, get, post, act, toast, key, knownToast, wordLink } from './dom.js';
 import { stage, info, duo, combos, actions, turning, speak, setLibrary } from './word.js';
 import { refreshToday } from './today.js';
 import { prefs } from './sound.js';
@@ -7,6 +7,7 @@ import * as flow from './flow.js';
 import { tablePage } from './table.js';
 import { progressPage } from './progress.js';
 import { settingsPage } from './settings.js';
+import { closePeek } from './peek.js';
 
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* 无痕模式 */ } } };
 let seq = 0, current = null;
@@ -43,6 +44,7 @@ async function route() {
   const [, name = 'learn', arg] = (location.hash || '#/learn').split('/');
   const page = routes[name] || routes.learn;
   flow.leave();
+  closePeek();
   current = null;
   if (routes[name] && name !== 'learn' && name !== 'word') { trail = []; seen = null; }
   document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.tab === (TAB[name] || name)));
@@ -99,7 +101,7 @@ async function wordPage(word) {
     try { await wordPage(word ? to : null); } finally { moving = false; }
   });
   const st = stage(w, {
-    tools: actions(w, reload),
+    tools: actions(w, reload, () => { if (current && current.word === w.word) return reload(); refreshToday(); }),
     turn: w.turn && turning(w, trail[trail.length - 1], go),
     fresh: same && (s => !old.includes(slotId(s))),
     onGo: to => go(to, 1),
@@ -136,11 +138,11 @@ async function screenPage() {
   }
   const unknown = new Set(saved('unknown', []).filter(w => p.words.includes(w)));
   const done = p.total - p.left;
-  const go = h('button', { class: 'btn main' }), sure = h('p', { class: 'say', role: 'status' });
+  const go = h('button', { class: 'btn main', 'aria-keyshortcuts': 'Enter' }), sure = h('p', { class: 'say', role: 'status' });
   let asked = false;
   const label = () => {
     asked = false; sure.textContent = '';
-    go.textContent = unknown.size ? `其余 ${p.words.length - unknown.size} 个认识，下一屏` : `${p.words.length} 个全认识，下一屏`;
+    go.replaceChildren(unknown.size ? `其余 ${p.words.length - unknown.size} 个认识，下一屏` : `${p.words.length} 个全认识，下一屏`, key('回车'));
   };
   label();
   const cells = p.words.map(w => h('button', { class: 'pick', lang: 'en', 'aria-pressed': String(unknown.has(w)), onclick: e => {
@@ -153,7 +155,7 @@ async function screenPage() {
     if (!unknown.size && !asked) {
       asked = true;
       sure.textContent = `一个都没点。这 ${p.words.length} 个词都会记为认识，不再安排学习。`;
-      go.textContent = `确定，${p.words.length} 个全认识`;
+      go.replaceChildren(`确定，${p.words.length} 个全认识`, key('回车'));
       return;
     }
     go.disabled = true;
@@ -170,7 +172,17 @@ async function screenPage() {
   });
   show(h('section', { class: 'panel' }, h('div', { class: 'row between' }, h('h2', null, '筛词'), h('span', { class: 'muted num' }, `已处理 ${done} / ${p.total}`)),
     h('p', null, '点出', h('b', null, '不认识'), '的单词，其余记为认识，不再安排学习。可以随时停下，下次接着筛。'),
-    h('div', { class: 'picks' }, cells), sure, h('div', { class: 'row' }, go, h('a', { class: 'btn', href: '#/learn' }, '先到这里'), undoScreen())), sieved(p));
+    h('div', { class: 'picks', onkeydown: e => walk(e, cells) }, cells), h('p', { class: 'muted small keyhint' }, key('↑ ↓ ← →'), ' 移动　', key('空格'), ' 标为不认识　', key('回车'), ' 下一屏'), sure, h('div', { class: 'row' }, go, h('a', { class: 'btn', href: '#/learn' }, '先到这里'), undoScreen())), sieved(p));
+  cells[0].focus({ preventScroll: true });
+}
+
+// 方向键在格子里移动
+function walk(e, cells) {
+  const at = cells.indexOf(e.target), top = cells[0].offsetTop, cols = cells.findIndex(x => x.offsetTop > top);
+  const to = { ArrowLeft: at - 1, ArrowRight: at + 1, ArrowUp: at - cols, ArrowDown: at + cols, Home: 0, End: cells.length - 1 }[e.key];
+  if (at < 0 || to === undefined || e.metaKey || e.ctrlKey || e.altKey) return;
+  e.preventDefault();
+  if (cells[to]) { cells[to].focus(); cells[to].scrollIntoView({ block: 'nearest' }); }
 }
 
 function sieved(p) {
@@ -186,8 +198,8 @@ function spot(quiz, i, wrong) {
   }
   const q = quiz[i];
   const note = h('p', { class: 'say', role: 'status' });
-  const next = h('button', { class: 'btn main', hidden: true, onclick: () => spot(quiz, i + 1, wrong) }, '继续');
-  const options = q.choices.map(c => h('button', { class: 'btn', onclick: act(async e => {
+  const next = h('button', { class: 'btn main', hidden: true, onclick: () => spot(quiz, i + 1, wrong) }, '继续', key('回车'));
+  const options = q.choices.map((c, n) => h('button', { class: 'btn', 'data-n': n + 1, onclick: act(async e => {
     const b = e.currentTarget;
     options.forEach(x => { x.disabled = true; });
     let r;
@@ -198,7 +210,7 @@ function spot(quiz, i, wrong) {
     b.classList.add(r.ok ? 'right' : 'miss');
     note.textContent = r.ok ? '✓ 选对了' : `✗ 应为“${r.right}”，已放回待学`;
     next.hidden = false; next.focus();
-  }) }, c));
+  }) }, c, key(n + 1)));
   show(h('section', { class: 'panel' }, h('div', { class: 'row between' }, h('h2', null, '抽查一下'), h('span', { class: 'muted num' }, `${i + 1} / ${quiz.length}`)),
     h('div', { class: 'word' }, h('span', { class: 'w', lang: 'en' }, q.word), h('span', { class: 'pos' }, q.pos)), h('div', { class: 'options' }, options), note,
     h('div', { class: 'row' }, next, h('button', { class: 'text', onclick: act(async () => { store.set('quiz', 'null'); await screenPage(); }) }, '不抽查了'), undoScreen())));
@@ -207,20 +219,28 @@ function spot(quiz, i, wrong) {
 /* ---------- 查词和快捷键 ---------- */
 
 const find = document.getElementById('find'), found = document.getElementById('found');
-let looking = 0;
+let looking = 0, spotAt = 0;
+const pointAt = i => { const all = [...found.querySelectorAll('a')]; if (!all.length) return; spotAt = (i + all.length) % all.length; all.forEach((x, n) => { x.classList.toggle('at', n === spotAt); x.setAttribute('aria-selected', String(n === spotAt)); }); find.setAttribute('aria-activedescendant', all[spotAt].id); };
+const hide = () => { found.hidden = true; find.setAttribute('aria-expanded', 'false'); find.removeAttribute('aria-activedescendant'); };
 find.addEventListener('input', act(async () => {
   const n = ++looking, q = find.value.trim();
   const hits = q ? await get('search', { q }) : [];
   if (n !== looking) return;
-  found.hidden = !q;
-  found.replaceChildren(...(hits.length ? hits.map(w => wordLink(w)) : [h('span', { class: 'muted' }, '词库里没有')]));
+  if (!q) return hide();
+  found.hidden = false; find.setAttribute('aria-expanded', 'true');
+  found.replaceChildren(...(hits.length ? [...hits.map((x, i) => h('a', { href: '#/word/' + encodeURIComponent(x.word), id: 'hit' + i, role: 'option', onmousemove: () => { if (spotAt !== i) pointAt(i); } },
+    h('b', { lang: 'en' }, x.word), h('span', null, h('i', { lang: 'en' }, x.pos), ' ' + x.zh))), h('div', { class: 'foot' }, key('↑'), key('↓'), ' 选择　', key('回车'), ' 打开　', key('Esc'), ' 关闭')] : [h('div', { class: 'muted none' }, '词库里没有')]));
+  pointAt(0);
 }));
-const closeFind = () => { found.hidden = true; find.value = ''; };
-found.addEventListener('click', closeFind);
-find.addEventListener('blur', () => setTimeout(() => { found.hidden = true; }, 150));
+const closeFind = () => { looking++; hide(); find.value = ''; };
+found.addEventListener('mousedown', e => e.preventDefault());
+found.addEventListener('click', e => { if (e.target.closest('a')) { closeFind(); find.blur(); } });
+find.addEventListener('blur', () => setTimeout(hide, 150));
+find.addEventListener('focus', () => { if (find.value.trim()) find.dispatchEvent(new Event('input')); });
 find.addEventListener('keydown', e => {
   if (e.isComposing) return;
-  if (e.key === 'Enter') { const a = found.querySelector('a'); if (a) { location.hash = a.getAttribute('href'); closeFind(); find.blur(); } }
+  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !found.hidden) { e.preventDefault(); pointAt(spotAt + (e.key === 'ArrowDown' ? 1 : -1)); }
+  if (e.key === 'Enter' && !found.hidden) { const a = found.querySelectorAll('a')[spotAt]; if (a) { location.hash = a.getAttribute('href'); closeFind(); find.blur(); } }
   if (e.key === 'Escape') { closeFind(); find.blur(); }
 });
 // 单词卡片上的按键，和界面上标的一致。中文输入法下按物理键认
@@ -230,9 +250,15 @@ document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, [role=combobox]')) return;
   if (e.key === '/' || e.code === 'Slash' && !e.shiftKey) { if (find.offsetParent) { e.preventDefault(); find.focus(); } return; }
   // 顶栏的“继续学习”，每个页面都能用。光标停在别的按钮上时，回车是按那个按钮；停在当前页的导航上不算
+  if (document.body.dataset.page === 'screen') {
+    const n = /^[1-9]$/.test(e.key) && document.querySelector(`#main .options [data-n="${e.key}"]`), next = document.querySelector('#main .btn.main:not([hidden])'), on = e.target.closest('a, button, summary');
+    if (n) { e.preventDefault(); if (!e.repeat) n.click(); }
+    else if (e.key === 'Enter' && next && (!on || on.matches('.pick, #nav [aria-current]'))) { e.preventDefault(); if (!e.repeat) next.click(); }
+    return;
+  }
   if (e.key === 'Enter') {
     const go = document.querySelector('#today .main'), on = e.target.closest('a, button, summary');
-    if (!e.repeat && location.hash !== '#/study' && go && go.offsetParent && (!on || on.matches('#nav [aria-current]'))) { e.preventDefault(); location.hash = '#/study'; }
+    if (!e.repeat && location.hash !== '#/study' && go && go.offsetParent && (!on || on.matches('#nav [aria-current]'))) { e.preventDefault(); flow.carry(); location.hash = '#/study'; }
     return;
   }
   if (!current) return;

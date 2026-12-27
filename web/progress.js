@@ -1,5 +1,6 @@
 // 单词情况：每个单词一行，看学得怎么样。
-import { h, show, get, post, act, toast, wordLink, endless, meanings, dropdown, headMenu } from './dom.js';
+import { MAC, h, show, get, post, act, toast, wordLink, endless, meanings, dropdown, headMenu, knownToast } from './dom.js';
+import { openPeek, peeking, wordAt } from './peek.js';
 import { marked, slipText } from './word.js';
 
 const STATE = { new: '未学', learning: '学习中', relearn: '待重学', known: '已掌握' };
@@ -53,7 +54,14 @@ export async function progressPage(practice, part = '', live) {
   const size = change => rows(change).length;       // 换成某个条件后有多少个单词，其他条件不变
   const counted = k => Object.entries(FILTER[k][1]).map(([v, [name]]) => [v, name, size({ [k]: v })]);
   const set = (k, v) => { keep[k] = v; draw(); };
-  const clear = h('button', { class: 'btn only', onclick: () => { Object.assign(keep, CLEAR); draw(); q.focus(); } }, '清除筛选');
+  // 选好的条件列在表格上面，点 × 去掉一个。状态看标题旁边的那一排
+  const chips = h('div', { class: 'row chips' });
+  function filtered() {
+    const one = (name, value, off) => h('button', { class: 'chip-x', title: '去掉这个条件', 'aria-label': `去掉条件：${name} ${typeof value === 'string' ? value : ''}`, onclick: off }, h('span', { class: 'muted' }, name), value, h('span', { class: 'x', 'aria-hidden': 'true' }, '×'));
+    const set_ = Object.keys(FILTER).filter(k => k !== 'state' && keep[k]).map(k => one(FILTER[k][0], FILTER[k][1][keep[k]][0], () => set(k, '')));
+    if (only) set_.unshift(one(PART[kind], h('b', { lang: 'en' }, main), () => location.replace('#/progress')));
+    chips.replaceChildren(...set_, ...(set_.length > 1 ? [h('button', { class: 'text', onclick: () => { Object.assign(keep, CLEAR); if (only) location.replace('#/progress'); else draw(); } }, '全部去掉')] : []));
+  }
   // 手机上放不下的列：点“筛选”展开，用普通的下拉框
   const fold = h('button', { class: 'btn fold', onclick: () => { folded = !folded; narrow(); } });
   const extra = h('div', { class: 'folded' });
@@ -65,9 +73,7 @@ export async function progressPage(practice, part = '', live) {
     if (!folded) extra.replaceChildren(...NARROW.map(k => dropdown(FILTER[k][0], keep[k], () => [['', FILTER[k][0] + '：不限'], ...counted(k)], v => set(k, v))),
       dropdown('排序', keep.sort, () => Object.entries(SORT).map(([k, x]) => [k, x[0] === 'word' ? x[1] + (k === 'alpha' ? '排序' : '') : x[1]]), v => set('sort', v)));
   }
-  const tools = h('div', { class: 'row tools' }, q,
-    only && h('button', { class: 'btn only', title: '取消部件筛选', 'aria-label': `取消部件筛选：${PART[kind]} ${main}`, onclick: () => location.replace('#/progress') }, PART[kind], h('b', { lang: 'en' }, main), h('span', { class: 'muted', 'aria-hidden': 'true' }, '✕')),
-    clear, fold);
+  const tools = h('div', { class: 'row tools' }, chips, fold);
 
   // 标题右边：当前条件下各状态有多少个单词，点一下只看这个状态
   function tally() {
@@ -82,6 +88,8 @@ export async function progressPage(practice, part = '', live) {
     const f = { ...keep, ...change }, s = f.q.trim().toLowerCase(), must = tests(f);
     return all.filter(r => (!only || only.has(r.word)) && (!s || r.word.includes(s) || r.senses.some(x => x[1].includes(s))) && must.every(ok => ok(r)));
   }
+
+  const again = async () => { all = (await get('progress')).words; if (live()) draw(true); };
 
   /* ---------- 多选 ---------- */
   const tick = r => { const b = body.querySelector(`tr[data-w="${CSS.escape(r.word)}"]`); if (b) { b.classList.toggle('on', chosen.has(r.word)); b.querySelector('input').checked = chosen.has(r.word); } };
@@ -98,7 +106,7 @@ export async function progressPage(practice, part = '', live) {
     bar.hidden = !words.length;
     if (!words.length) return;
     const names = words.map(r => r.word), known = words.every(r => r.state === 'known'), fav = words.every(r => r.fav);
-    const send = (path, on, text) => act(async () => { await post(path, { words: names, on }); toast(text); all = (await get('progress')).words; chosen.clear(); draw(true); });
+    const send = (path, on, text) => act(async () => { await post(path, { words: names, on }); if (path === 'known' && on) knownToast(text, names, again); else toast(text); chosen.clear(); await again(); });
     const mark = h('button', { class: 'btn', onclick: known ? send('known', false, `${names.length} 个单词已取消掌握`) : e => {
       if (names.length > 20 && !e.currentTarget.dataset.sure) { e.currentTarget.dataset.sure = 1; e.currentTarget.textContent = `确定，${names.length} 个都不再安排学习`; return; }
       send('known', true, `${names.length} 个单词标为已掌握`)();
@@ -126,16 +134,31 @@ export async function progressPage(practice, part = '', live) {
       arrow.setAttribute('aria-expanded', 'true');
     } finally { arrow.disabled = false; }
   }
+  // 点一行，右边看这个单词。上一个、下一个按表格里的顺序走
+  let place = 0;
+  const line = w => body.querySelector(`tr[data-w="${CSS.escape(w)}"]`);
+  const page = {
+    step: dir => { const i = list.findIndex(r => r.word === peeking()), to = list[i >= 0 ? i + dir : dir < 0 ? place - 1 : place]; return to ? to.word : null; },       // 改了状态、不在表格里了，就从原来的位置接着走
+    mark: w => {
+      body.querySelectorAll('.peeking').forEach(x => x.classList.remove('peeking'));
+      const i = list.findIndex(r => r.word === w), tr = w && line(w);
+      if (i >= 0) place = i;
+      if (tr) { tr.classList.add('peeking'); tr.scrollIntoView({ block: 'nearest' }); }
+    },
+    changed: again,
+  };
+  const look = r => openPeek(r.word, page);
   function row(r) {
     const box = h('input', { type: 'checkbox', 'aria-label': '选中 ' + r.word, checked: chosen.has(r.word), onclick: e => { e.stopPropagation(); choose(r, e.currentTarget.checked, e.shiftKey); } });
     const arrow = h('button', { class: 'arrow', 'aria-label': r.word + ' 的各项记录', 'aria-expanded': 'false', onclick: act(async e => { e.stopPropagation(); await detail(r, tr, arrow); }) });
     const num = (c, v) => h('td', { class: 'num keep ' + c }, v === undefined ? none() : v);
-    const tr = h('tr', { class: 'one' + (chosen.has(r.word) ? ' on' : ''), 'data-w': r.word, onmousedown: e => { if (e.shiftKey) e.preventDefault(); }, onclick: act(async e => {
+    const tr = h('tr', { class: 'one' + (chosen.has(r.word) ? ' on' : '') + (peeking() === r.word ? ' peeking' : ''), 'data-w': r.word, onmousedown: e => { if (e.shiftKey) e.preventDefault(); }, onclick: act(async e => {
+      if (wordAt(e)) return void await look(r);
       if (e.target.closest('a')) return;
       if (e.shiftKey || e.metaKey || e.ctrlKey) return choose(r, e.shiftKey || !chosen.has(r.word), e.shiftKey);
       if (e.target.closest('.ck')) return choose(r, !chosen.has(r.word));
       if (String(getSelection())) return;       // 正在选文字
-      await detail(r, tr, arrow);
+      await look(r);
     }) }, h('td', { class: 'ck' }, box), h('th', { scope: 'row' }, wordLink(r.word), r.fav && h('span', { class: 'fav', title: '已收藏', 'aria-label': '已收藏' }, '★')), h('td', { class: 'zh' }, meanings(r.senses)),
     h('td', null, h('span', { class: 'pill ' + r.state }, STATE[r.state])), num('', when(r.due)), num('m', date(r.last)), num('m', r.d === undefined ? undefined : r.d.toFixed(1)), num('m', r.lapses), num('m', r.miss), num('m', percent(r)), h('td', { class: 'ar' }, arrow));
     return [tr];
@@ -146,10 +169,10 @@ export async function progressPage(practice, part = '', live) {
     opened = true;
     list = rows().sort(SORT[keep.sort][2]);
     tally();
-    clear.hidden = !Object.keys(FILTER).some(k => keep[k]);
+    filtered();
     narrow();
     for (const w of [...chosen]) if (!list.some(r => r.word === w)) chosen.delete(w);     // 只操作看得到的词
-    note.textContent = list.length ? 'Shift / ⌘ 点选可多选 · 点一行看各项记录' : '';
+    note.textContent = list.length ? `Shift / ${MAC ? '⌘' : 'Ctrl'} 点选可多选 · 点 ⌄ 看各项记录` : '';
     const tb = h('tbody'), end = endless(list, row, tb, keep.shown, n => { keep.shown = n; });
     const head = h('input', { type: 'checkbox', 'aria-label': '全选', onclick: e => { const on = e.currentTarget.checked; chosen.clear(); if (on) list.forEach(r => chosen.add(r.word)); body.querySelectorAll('tr.one').forEach(x => { x.classList.toggle('on', on); x.querySelector('input').checked = on; }); picked(); } });
     // 表头：点开在这一列下面筛选和排序。正在筛选的高亮，按哪列排序就在哪列标一个箭头
@@ -165,5 +188,5 @@ export async function progressPage(practice, part = '', live) {
   }
 
   draw();
-  show(h('div', { class: 'row title' }, h('h1', null, '单词情况'), sums), h('section', { class: 'panel' }, tools, extra, note, body), bar);
+  show(h('div', { class: 'row title' }, h('h1', null, '单词情况'), sums, q), h('section', { class: 'panel' }, tools, extra, body), note, bar);
 }
