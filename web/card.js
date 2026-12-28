@@ -1,4 +1,4 @@
-// 学习页的单词卡片。从上到下：单词、音标、拆分、词性和意思、派生词、搭配。写字母也在单词的位置。
+// 学习页的单词卡片。从上到下：单词、音标、拆分、助记、词性和意思、派生词、搭配。写字母也在单词的位置。
 import { h, key } from './dom.js';
 import { alsoOf, cells, phraseOf, info, sensesOf, kin, KIND, speaker } from './word.js';
 import { prefs } from './sound.js';
@@ -10,7 +10,7 @@ const COLORS = [1, 2, 3, 4, 5].map(n => `var(--c${n})`);
    follow 全部；spell 只藏单词，别处的单词和词根挖空；dictate 只有发音，有同音词时给出意思；
    recall 词性、意思和挖空的搭配；check 单词、音标和搭配，意思的位置先空着 */
 const SEEN = {
-  follow: ['ipa', 'split', 'means', 'also', 'kin', 'coll', 'zh', 'near'], spell: ['ipa', 'split', 'means', 'kin', 'coll', 'zh', 'near'],
+  follow: ['ipa', 'split', 'memo', 'means', 'also', 'kin', 'coll', 'zh', 'near'], spell: ['ipa', 'split', 'memo', 'means', 'kin', 'coll', 'zh', 'near'],
   dictate: [], recall: ['means', 'coll', 'zh'], check: ['ipa', 'means', 'coll'],
 };
 
@@ -40,9 +40,16 @@ export function studyCard(w, step, { drill = {}, marks = [], ids } = {}) {
   const split = slots.length > 0 && part('split', '', slots.map((s, i) => [i > 0 && h('span', { class: 'plus' }, '+'),
     h('span', { title: KIND[s.kind] }, h('b', { lang: 'en' }, hide ? BLANK : s.form), ' ', used(s).join('、'))]));
 
+  // 助记：一句话串起部件和意思。[n1|合同] 是这个意思的说法，和下面同一种颜色；(tract) 是部件，做题时挖空
+  const tint = id => (senses.find(s => s.id === w.word + '#' + id) || {}).color;
+  const memo = w.memo && part('memo', '', w.memo.split(/(\[\w+\|[^\]]+\]|\([^)]+\))/).map(t => {
+    const m = /^\[(\w+)\|(.+)\]$/.exec(t);
+    return m ? h('b', { style: { '--c': tint(m[1]) } }, m[2]) : t[0] === '(' ? h('i', { lang: 'en' }, `（${hide ? BLANK : t.slice(1, -1)}）`) : t;
+  }));
+
   // 词性和意思：全部意思排一行，一种颜色对应下面的一行搭配
   const chips = senses.map(s => h('span', { class: 'mean' + (s.asked ? '' : ' later'), 'data-id': s.id, style: { '--c': s.color } }, h('span', { class: 'in' }, h('i', null, s.pos), ' ', say(s.zh)),
-    step === 'check' && s.asked && h('button', { class: 'judge unseen', type: 'button' }, '✓')));
+    step === 'check' && s.asked && h('button', { class: 'judge unseen', type: 'button' }, '✓'), step === 'check' && !s.asked && h('span', { class: 'skip' }, s.core ? '这次不考' : '少见，不考')));
   const means = part('means', '', chips);
 
   // 也是某个动词的变化形式：里面有单词本身，做题时先不显示
@@ -61,7 +68,7 @@ export function studyCard(w, step, { drill = {}, marks = [], ids } = {}) {
       part('coll', 'en', c ? phraseOf(c, blank) : h('b', { lang: 'en' }, hide ? BLANK : w.word)), part('zh', 'zh', c && say(c.zh)),
       three && part('near', '', h('ul', null, near('近', s.syn), near('反', s.ant))));
   });
-  const el = h('section', { class: 'panel wcard' + (step ? ' q-' + step : ''), 'aria-label': '单词卡片' }, top, ipa, split, means, also, kins, h('ol', { class: 'wc-coll' + (three ? '' : ' two') }, rows));
+  const el = h('section', { class: 'panel wcard' + (step ? ' q-' + step : ''), 'aria-label': '单词卡片' }, top, ipa, split, memo, means, also, kins, h('ol', { class: 'wc-coll' + (three ? '' : ' two') }, rows));
   const open = root => root.querySelectorAll('.unseen:not(.judge)').forEach(x => x.classList.remove('unseen'));
   return { el, box, line, chips, rows, senses, open };
 }

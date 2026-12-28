@@ -5,13 +5,13 @@ import { alsoOf, phraseOf } from './word.js';
 
 const KIND = { prefix: '前缀', root: '词根', base: '基词', suffix: '后缀' };
 const SCOPE = {
-  due: ['到期复习', '今天到期的意思。选了不记得的，今天在电脑上还要默写。'],
+  due: ['到期复习', '上次学的和今天到期的意思。选了不记得的，今天在电脑上还要默写。'],
   preview: ['新词预习', '今天要学的新词，先混个眼熟。电脑上照常从新学开始。'],
   today: ['今天学过', '今天学过和复习过的单词。不影响复习安排。'],
   wrong: ['错词', '近 30 天写错的单词和忘了的意思。不影响复习安排。'],
   favs: ['收藏', '收藏的单词。不影响复习安排。'],
 };
-const EMPTY = { due: '今天没有到期的了', preview: '今天的新词都学过了', today: '今天还没有学', wrong: '没有错词', favs: '还没有收藏' };
+const EMPTY = { due: '今天没有要复习的了', preview: '今天的新词都学过了', today: '今天还没有学', wrong: '没有错词', favs: '还没有收藏' };
 const $tabs = document.getElementById('tabs');
 
 // 登录过期就回到登录页；连不上时说手机该检查什么

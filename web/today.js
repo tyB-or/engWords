@@ -17,7 +17,7 @@ export async function refreshToday(home) {
   day = o.day; known(b); show();
   const learned = o.new_done + o.relearned, goal = learned + o.new_left, due = o.review_goal;
   const stat = (label, value, of, title, k) => h('div', { class: 'stat', title, 'data-k': k }, h('b', { class: 'num' }, value, of !== null && h('i', null, ' / ' + of)), h('span', null, label));
-  const label = s && s.answered ? (['smart', 'new', 'review'].includes(s.mode) ? '继续学习' : '继续练习') : o.review_left || o.new_left ? '开始学习' : '今天的结果';
+  const label = s && s.answered ? (['smart', 'new', 'review', 'pick'].includes(s.mode) ? '继续学习' : '继续练习') : o.review_left || o.new_left ? '开始学习' : '今天的结果';
   const next = [
     h('div', { class: 'stats' },
       stat('新词', learned, goal, `今天的新词：学过 ${learned} 个，一共安排 ${goal} 个` + (o.relearn_waiting || o.relearned ? '，含重学的词' : '')),

@@ -1,5 +1,5 @@
 // 单词情况：每个单词一行，看学得怎么样。
-import { MAC, h, show, get, post, act, toast, wordLink, endless, meanings, dropdown, headMenu, knownToast } from './dom.js';
+import { MAC, h, key, show, get, post, act, toast, wordLink, endless, meanings, dropdown, headMenu, knownToast } from './dom.js';
 import { openPeek, peeking, wordAt } from './peek.js';
 import { marked, slipText } from './word.js';
 
@@ -28,6 +28,7 @@ const SORT = {
 };
 const CLEAR = Object.fromEntries(Object.keys(FILTER).map(k => [k, '']));
 const keep = { part: '', q: '', ...CLEAR, sort: 'last', shown: 0 };      // 返回时保持原样
+const basket = new Set();                 // “自选”已经选上的单词：换筛选、看一眼别的页面都还在
 let folded = true;                       // 窄屏上，放不下的列收在“筛选”里
 
 const none = () => h('span', { class: 'muted' }, '—');
@@ -35,8 +36,10 @@ const when = d => d === undefined || d === null ? none() : d < 0 ? h('b', { clas
 const date = d => !d ? none() : d.slice(0, 4) === String(new Date().getFullYear()) ? d.slice(5) : d;
 const percent = r => r.n ? Math.round(r.ok / r.n * 100) + '%' : none();
 
-// part 是从单词库点过来的部件，例如 prefix:in-
-export async function progressPage(practice, part = '', live) {
+// part 是从单词库点过来的部件，例如 prefix:in-；写 pick 是“自选”：点一行就选上，选好了用 study 开始学
+export async function progressPage(practice, part = '', live, study) {
+  const picking = part === 'pick';
+  if (picking) part = '';
   const cut = part.indexOf(':'), kind = part.slice(0, cut), main = part.slice(cut + 1);
   const [data, lib] = await Promise.all([get('progress'), PART[kind] && get('table')]);
   if (!live()) return;
@@ -46,9 +49,9 @@ export async function progressPage(practice, part = '', live) {
     keep.part = only ? part : ''; keep.shown = 0;
   }
   let all = data.words;
-  const chosen = new Set();
+  const chosen = picking ? basket : new Set();
   let list = [], anchor = null, opened = false;
-  const body = h('div'), note = h('p', { class: 'muted small count' }), bar = h('div', { class: 'picked', hidden: true, role: 'region', 'aria-label': '选中的单词' });
+  const body = h('div'), note = h('p', { class: 'muted small count' }), bar = h('div', { class: 'picked' + (picking ? ' choose' : ''), hidden: true, role: 'region', 'aria-label': '选中的单词' });
   const q = h('input', { type: 'search', value: keep.q, placeholder: '搜索单词或意思', 'aria-label': '搜索单词情况', oninput: () => { keep.q = q.value; draw(); } });
   const sums = h('div', { class: 'tabs sums', role: 'group', 'aria-label': '按状态筛选' });
   const size = change => rows(change).length;       // 换成某个条件后有多少个单词，其他条件不变
@@ -103,6 +106,7 @@ export async function progressPage(practice, part = '', live) {
   function picked() {
     const words = list.filter(r => chosen.has(r.word)), box = body.querySelector('thead input');
     if (box) { box.checked = words.length > 0 && words.length === list.length; box.indeterminate = words.length > 0 && words.length < list.length; }
+    if (picking) return basketBar();
     bar.hidden = !words.length;
     if (!words.length) return;
     const names = words.map(r => r.word), known = words.every(r => r.state === 'known'), fav = words.every(r => r.fav);
@@ -114,6 +118,22 @@ export async function progressPage(practice, part = '', live) {
     bar.replaceChildren(h('span', null, '已选 ', h('b', { class: 'num' }, names.length), ' 个'), h('button', { class: 'btn main', title: '每次最多练 7 个，先练最久没练的；不影响复习排期', onclick: () => practice(names) }, names.length > 7 ? '练其中 7 个' : '只练这些'),
       h('button', { class: 'btn', onclick: send('favorite', !fav, `${names.length} 个单词${fav ? '已取消收藏' : '已收藏'}`) }, fav ? '取消收藏' : '收藏'), mark,
       h('button', { class: 'text', onclick: () => { chosen.clear(); list.forEach(tick); picked(); } }, '取消选择'));
+  }
+
+  // 自选：没学过、待重学、标为已掌握的按新词学，其余是复习
+  function basketBar() {
+    const rows = all.filter(r => basket.has(r.word)), n = rows.length, fresh = rows.filter(r => r.off || r.state === 'new' || r.state === 'relearn').length;
+    const start = act(async e => {
+      const b = e.currentTarget;
+      if (n > 200 && !b.dataset.sure) { b.dataset.sure = 1; b.replaceChildren(`确定，学这 ${n} 个`, key('回车')); return; }
+      b.disabled = true;
+      try { await study(rows.map(r => r.word)); basket.clear(); } finally { b.disabled = false; }
+    });
+    bar.hidden = false;
+    bar.replaceChildren(...[n ? h('span', null, '已选 ', h('b', { class: 'num' }, n), ' 个：', [fresh && `新词 ${fresh}`, n > fresh && `复习 ${n - fresh}`].filter(Boolean).join('，')) : h('span', { class: 'muted' }, '点一行选上，再点一次去掉'),
+      h('button', { class: 'btn main', disabled: !n, onclick: start }, '开始学习', key('回车')),
+      n > 0 && h('button', { class: 'btn', onclick: () => { basket.clear(); list.forEach(tick); picked(); } }, '清空'),
+      h('button', { class: 'text', onclick: () => { basket.clear(); location.hash = '#/study'; } }, '取消')].filter(Boolean));
   }
 
   /* ---------- 表格 ---------- */
@@ -153,6 +173,7 @@ export async function progressPage(practice, part = '', live) {
     const arrow = h('button', { class: 'arrow', 'aria-label': r.word + ' 的各项记录', 'aria-expanded': 'false', onclick: act(async e => { e.stopPropagation(); await detail(r, tr, arrow); }) });
     const num = (c, v) => h('td', { class: 'num keep ' + c }, v === undefined ? none() : v);
     const tr = h('tr', { class: 'one' + (chosen.has(r.word) ? ' on' : '') + (peeking() === r.word ? ' peeking' : ''), 'data-w': r.word, onmousedown: e => { if (e.shiftKey) e.preventDefault(); }, onclick: act(async e => {
+      if (picking) { e.preventDefault(); if (!String(getSelection())) choose(r, !chosen.has(r.word), e.shiftKey); return; }
       if (wordAt(e)) return void await look(r);
       if (e.target.closest('a')) return;
       if (e.shiftKey || e.metaKey || e.ctrlKey) return choose(r, e.shiftKey || !chosen.has(r.word), e.shiftKey);
@@ -171,10 +192,10 @@ export async function progressPage(practice, part = '', live) {
     tally();
     filtered();
     narrow();
-    for (const w of [...chosen]) if (!list.some(r => r.word === w)) chosen.delete(w);     // 只操作看得到的词
-    note.textContent = list.length ? `Shift / ${MAC ? '⌘' : 'Ctrl'} 点选可多选 · 点 ⌄ 看各项记录` : '';
+    if (!picking) for (const w of [...chosen]) if (!list.some(r => r.word === w)) chosen.delete(w);     // 只操作看得到的词
+    note.textContent = picking ? '按住 Shift 点，可以选上中间的一段 · 点 ⌄ 看各项记录' : list.length ? `Shift / ${MAC ? '⌘' : 'Ctrl'} 点选可多选 · 点 ⌄ 看各项记录` : '';
     const tb = h('tbody'), end = endless(list, row, tb, keep.shown, n => { keep.shown = n; });
-    const head = h('input', { type: 'checkbox', 'aria-label': '全选', onclick: e => { const on = e.currentTarget.checked; chosen.clear(); if (on) list.forEach(r => chosen.add(r.word)); body.querySelectorAll('tr.one').forEach(x => { x.classList.toggle('on', on); x.querySelector('input').checked = on; }); picked(); } });
+    const head = h('input', { type: 'checkbox', 'aria-label': '全选', onclick: e => { const on = e.currentTarget.checked; if (!picking) chosen.clear(); list.forEach(r => { if (on) chosen.add(r.word); else chosen.delete(r.word); }); body.querySelectorAll('tr.one').forEach(x => { x.classList.toggle('on', on); x.querySelector('input').checked = on; }); picked(); } });
     // 表头：点开在这一列下面筛选和排序。正在筛选的高亮，按哪列排序就在哪列标一个箭头
     const col = (k, c) => {
       const [name] = FILTER[k], sorts = Object.entries(SORT).filter(([, x]) => x[0] === k).map(([v, x]) => [v, x[1]]);
@@ -188,5 +209,5 @@ export async function progressPage(practice, part = '', live) {
   }
 
   draw();
-  show(h('div', { class: 'row title' }, h('h1', null, '单词情况'), sums, q), h('section', { class: 'panel' }, tools, extra, body), note, bar);
+  show(h('div', { class: 'row title' }, h('h1', null, picking ? '选要学的单词' : '单词情况'), sums, q), h('section', { class: 'panel' + (picking ? ' picking' : '') }, tools, extra, body), note, bar);
 }

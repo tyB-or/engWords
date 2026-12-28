@@ -36,7 +36,7 @@ export async function tablePage(practice, live) {
     es.forEach(({ target: box }, i) => { if (box.isConnected && !box.open) box.rest(seen[i]); });
   });
   function words(list, subs = [], covered = false) {
-    const box = h('div', { class: 'wds line' }, list.slice(0, FEW).map(one)), more = h('button', { class: 'plus', 'aria-expanded': 'false', hidden: true });
+    const box = h('div', { class: 'wds line' }, list.slice(0, FEW).map(one)), more = h('button', { class: 'rest', 'aria-expanded': 'false', hidden: true });
     box.rest = seen => {
       const n = list.length - seen;
       more.hidden = !n && !subs.length;

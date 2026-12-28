@@ -14,7 +14,7 @@ let seq = 0, current = null;
 
 const routes = {
   learn: () => wordPage(null), word: wordPage, study: () => flow.open(), screen: screenPage,
-  table: (_, live) => tablePage(practice, live), progress: (part, live) => progressPage(practice, part, live), settings: (_, live) => settingsPage(refreshPrefs, live),
+  table: (_, live) => tablePage(practice, live), progress: (part, live) => progressPage(practice, part, live, picked), settings: (_, live) => settingsPage(refreshPrefs, live),
 };
 const TAB = { word: 'learn' };
 
@@ -25,6 +25,8 @@ async function refreshPrefs() {
 }
 
 const practice = act(async words => flow.begin((await post('practice', { words })).session));
+
+const picked = async words => flow.begin((await post('pick', { words })).session);       // “自选”选好了
 
 // 每条浏览记录记一个序号和离开时滚到哪里：打开新页面回到顶部，返回时回到原处
 history.scrollRestoration = 'manual';
@@ -257,6 +259,8 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (e.key === 'Enter') {
+    const pick = document.querySelector('#main .picked.choose .main');           // 正在选词：回车是开始学选好的
+    if (pick) { if (!e.target.closest('a, button, summary')) { e.preventDefault(); if (!e.repeat) pick.click(); } return; }
     const go = document.querySelector('#today .main'), on = e.target.closest('a, button, summary');
     if (!e.repeat && location.hash !== '#/study' && go && go.offsetParent && (!on || on.matches('#nav [aria-current]'))) { e.preventDefault(); flow.carry(); location.hash = '#/study'; }
     return;

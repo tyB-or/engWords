@@ -4,7 +4,7 @@
 # 用别的 Python：PYTHON=/路径/python3 zsh packaging/build-mac.sh
 set -e
 cd ${0:A:h:h}
-PY=${PYTHON:-python3}; VER=${VERSION:-1.0.0}; MIN=13.0
+PY=${PYTHON:-python3}; VER=${VERSION:-1.1.0}; MIN=13.0
 W=build/mac; APP=dist/词根拼词.app; DMG=dist/engWords-$VER-mac-arm64.dmg
 [[ $(uname -m) = arm64 ]] || { echo "要在 M 系列芯片的 Mac 上打包"; exit 1 }
 rm -rf $W $APP $DMG; mkdir -p $W dist

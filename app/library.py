@@ -66,9 +66,28 @@ def _check(parts, words, where):
             raise BadLibrary("%s：%s 的词义编号重复或写错" % (where, name))
         if any(i not in ids for i in w.get("at", {}).values()):
             raise BadLibrary("%s：%s 的派生词指向了不存在的词义" % (where, name))
+        if w.get("memo"):
+            _check_memo(w, where)
         a = w.get("also")          # 也是哪个动词的变化形式，只给看，不考
         if a and not (all(a.get(k) for k in ("w", "pos", "zh", "form")) and re.search(r"\b%s\b" % re.escape(name), a["coll"]["en"], re.I)):
             raise BadLibrary("%s：%s 的“也是”没写全，或搭配里没有这个单词" % (where, name))
+
+
+def _check_memo(w, where):
+    """助记是一句话：[n1|合同] 标出讲的是哪个意思，(tract) 标出部件。每个词性都要讲到。"""
+    memo, name = w["memo"], w["word"]
+    said = {name + "#" + i for i in re.findall(r"\[(\w+)\|[^\[\]|]+\]", memo)}
+    shown = re.findall(r"\(([^()]*)\)", memo)
+    plain = re.sub(r"\([^()]*\)|\[\w+\||\]", "", memo)
+    pos = {s["id"]: s["pos"] for s in w["senses"]}
+    if not said or said - set(pos) or re.search(r"[\[\]|()]", plain):
+        raise BadLibrary("%s：%s 的助记标错了意思" % (where, name))
+    if {pos[i] for i in said} != {s["pos"] for s in w["senses"] if s["core"]} | {pos[i] for i in said}:
+        raise BadLibrary("%s：%s 的助记漏了词性" % (where, name))
+    if sorted(shown) != sorted(p["form"] for p in w["parts"]):
+        raise BadLibrary("%s：%s 的助记里的部件和拆分不一致" % (where, name))
+    if len(plain) > 40:
+        raise BadLibrary("%s：%s 的助记太长" % (where, name))
 
 
 def load():

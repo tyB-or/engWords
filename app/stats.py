@@ -70,6 +70,8 @@ def goal_met(o):
     if o["new_left"] or o["review_left"]:
         return False
     met = db.value("SELECT done FROM days WHERE day=?", (settings.today(),), default=0)
+    if not met and study._held(settings.today()):
+        return False
     return not any(s and s["queue"] and not (met and s["extra"]) for s in map(study._load, ("main", "review")))
 
 
@@ -124,7 +126,7 @@ def report():
         w, step, mine = r["word"], r["step"], letters.get(r["id"], [])
         if step == "follow":
             redo[w] = not r["first"]                # 重练是先跟写再拼写，拼写跟着跟写算
-        again = step in ("follow", "spell") and redo.get(w, r["mode"] in ("review", "weak"))
+        again = step in ("follow", "spell") and redo.get(w, r["mode"] in ("review", "weak", "pick"))
         part = "redo" if again or step == "check" and not r["first"] else {"relearn": "new"}.get(r["mode"], r["mode"])
         row = rows.setdefault((part, step), {"part": part, "step": step, "ms": 0, "letters": 0, "ok": {}})
         row["ms"] += r["ms"]
@@ -138,7 +140,7 @@ def report():
             x["letters"] += mine
             if step not in x["steps"]:
                 x["steps"].append(step)
-    order = ("new", "review", "weak", "phone", "practice", "redo")
+    order = ("new", "review", "pick", "weak", "phone", "practice", "redo")
     stages = [dict(v, n=len(v["ok"]), ok=sum(all(x.values()) for x in v["ok"].values()))
               for k, v in sorted(rows.items(), key=lambda kv: (order.index(kv[0][0]), kv[0] != ("review", "check"), STEPS.index(kv[0][1])))]
     words = []
@@ -175,6 +177,8 @@ def situation(only=None):
             row["miss"] = miss[w]
         if st and st["fav"]:
             row["fav"] = 1
+        if st and st["status"] == "known":
+            row["off"] = 1          # 手动或筛词时标的，不是靠复习掌握的
         ids = library.card_ids(w)
         mine = [c for c in cards.get(w, []) if c["id"] in ids]
         if mine:

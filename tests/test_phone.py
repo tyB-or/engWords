@@ -76,6 +76,7 @@ class PhoneStudy(Base):
 
     def test_cap_covers_both(self):
         self.ready(spell=True)
+        self.asked()
         settings.save({"review_cap": 3})
         mine = list(dict.fromkeys(w for w, _ in study.phone_due()))
         self.assertEqual(len(mine), 3)

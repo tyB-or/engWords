@@ -42,7 +42,7 @@ def _simulate(first, later, retention, remaining, used, reviewed, known, relearn
     """逐天模拟。随机数固定，同样的情况结果一定相同，所以记住算过的：再次打开设置页不用重算。"""
     skip = 0 if first[0] > used else 1                              # 今天的新词学完了，就从明天数起
     rng = random.Random(1)
-    cards, heap, again = {}, [], deque()
+    cards, heap, again, fresh = {}, [], deque(), []
     for i, (due, st, d, last) in enumerate(known):
         cards[i] = [st, d, last]
         heapq.heappush(heap, (due, i))
@@ -63,6 +63,9 @@ def _simulate(first, later, retention, remaining, used, reviewed, known, relearn
         per_day, review_cap, keep = later if day else first
         cap = review_cap or 10 ** 9
         done = 0 if day else reviewed
+        for i in fresh:                     # 上次学的都考一遍，不占复习量
+            answer(i, day)
+        fresh = []
         while heap and heap[0][0] <= day and done < cap:
             answer(heapq.heappop(heap)[1], day)
             done += 1
@@ -79,13 +82,13 @@ def _simulate(first, later, retention, remaining, used, reviewed, known, relearn
             i = again.popleft()             # 重学的词从头算起
             st, d = fsrs.first(fsrs.GOOD)
             cards[i] = [st, d, day]
-            heapq.heappush(heap, (day + fsrs.interval(st, retention), i))
+            fresh.append(i)
             quota -= 1
         for _ in range(min(quota, remaining)):
             i = len(cards)
             st, d = fsrs.first(fsrs.GOOD)
             cards[i] = [st, d, day]
-            heapq.heappush(heap, (day + fsrs.interval(st, retention), i))
+            fresh.append(i)
             remaining -= 1
         if remaining == 0:
             return day + 1 - skip

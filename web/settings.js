@@ -73,7 +73,7 @@ export async function settingsPage(refresh, live) {
       h('section', { class: 'panel' }, h('div', { class: 'row between' }, h('h2', null, '每天的数量'),
         h('div', { class: 'seg', role: 'group', 'aria-label': '修改范围' }, [[false, '以后都这样'], [true, '只改今天']].map(([x, l]) => h('button', { 'aria-pressed': String(onlyToday === x), onclick: () => scope(x) }, l)))),
       row('每天新词', [number('new_per_day', '每天新词', { daily: true }), '个单词', pick('new_per_day', [[10, '10'], [20, '20'], [50, '50']], true)], today('new_per_day')),
-      row('每天最多复习', [cap ? [number('review_cap', '每天最多复习', { min: 1, max: 10000, daily: true }), '个单词'] : h('span', null, '不限'), h('button', { class: 'btn', onclick: () => save({ review_cap: cap ? 0 : 50 }, true) }, cap ? '改为不限' : '设上限')], today('review_cap') || '同一单词到期的卡一起复习，算 1 个。'),
+      row('每天最多复习', [cap ? [number('review_cap', '每天最多复习', { min: 1, max: 10000, daily: true }), '个单词'] : h('span', null, '不限'), h('button', { class: 'btn', onclick: () => save({ review_cap: cap ? 0 : 50 }, true) }, cap ? '改为不限' : '设上限')], today('review_cap') || '同一单词到期的卡一起复习，算 1 个。上次学的单词都会考一遍，不算在这个数里。'),
       row('积压超过多少就挪回新词', [keep ? [number('backlog_limit', '积压超过多少', { max: 100000, daily: true }), '个单词'] : h('span', null, '已关闭'), h('button', { class: 'btn', onclick: () => save({ backlog_limit: keep ? null : 50 }, true) }, keep ? '关闭' : '打开')],
         today('backlog_limit') || (keep ? '复习完当天的量后，把拖得最久的单词挪回新词重学，直到不超过这个数。' : '不挪，积压会一直增加。')),
       est),

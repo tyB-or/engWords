@@ -98,6 +98,8 @@ def get(path, q):
         return search(q["q"].strip().lower())
     if path == "/api/choices":
         return study.choices()
+    if path == "/api/past":
+        return study.past(q["id"])
     if path == "/api/flash":
         return study.flash()
     raise KeyError(path)
@@ -127,6 +129,10 @@ def post(path, b):
         return study.peek(b["id"], b["turn"], b.get("sense", ""))
     if path == "/api/slip":
         return study.slip(b["id"], b["turn"])
+    if path == "/api/revise":
+        return study.revise(b["id"], b["turn"], b["at"], b.get("results"))
+    if path == "/api/pick":         # 自选。不给单词就接着上次的做
+        return {"session": study.pick(b.get("words"))}
     if path == "/api/later":
         return study.later(b["id"], b["turn"])
     if path == "/api/practice":
