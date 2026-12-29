@@ -80,7 +80,7 @@ export async function settingsPage(refresh, live) {
       h('section', { class: 'panel' }, h('h2', null, '发音和音效'),
         row('口音', [fx.accent[1], h('button', { class: 'btn', onclick: () => speak('product') }, '试听')], '只使用有道。取不到时显示“暂无发音”。'),
         row('语速', [h('input', { type: 'range', min: .5, max: 1.5, step: .1, value: v.rate, 'aria-label': '语速', onchange: e => save({ rate: Number(e.target.value) }) }), h('span', { class: 'num' }, v.rate.toFixed(1))]),
-        ['autoplay', 'coll_play', 'key_sound', 'key_voice', 'effects'].map(k => row(...fx[k])))),
+        ['autoplay', 'coll_play', 'key_sound', 'key_voice', 'effects', 'effect_voice'].map(k => row(...fx[k])))),
       h('div', { class: 'col' }, h('section', { class: 'panel' }, h('h2', null, '学习'),
         row('新词学哪些', pick('mix', [['both', '都学'], ['split', '只学可拆的词'], ['whole', '只学整词']]), '都学时，可拆的词和整词约 7\u00a0:\u00a03。'),
         row('听写', flip('听写', v.dictation, x => save({ dictation: x })), '关掉后新词不听写，只默写。'),

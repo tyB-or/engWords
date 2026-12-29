@@ -9,6 +9,7 @@ import json
 import math
 import os
 import random
+import re
 import shutil
 import sqlite3
 import sys
@@ -2243,6 +2244,22 @@ class Http(Base):
         self.assertEqual((v["key_voice"], v["key_sound"], v["effects"], v["coll_play"]), ("old", False, False, True))
         self.assertEqual(self.post("/api/settings", {"changes": {"key_voice": "x"}})[0], 400)
         self.assertEqual(json.loads(self.call("GET", "/api/home")[2])["settings"]["key_voice"], "old")
+
+    def test_sound_choices(self):
+        """页面上列出的每一种音效，后端都收，声音文件也都在。"""
+        page = (ROOT / "web" / "fx.js").read_text("utf-8")
+        listed = lambda name: re.findall(r"(\w+): '", re.search(r"const %s = \{(.*?)\};" % name, page, re.S)[1])
+        voices, cues = listed("VOICE"), listed("CUE")
+        self.assertEqual((len(voices), len(cues)), (9, 6))
+        for key, names in (("key_voice", voices), ("effect_voice", cues)):
+            for x in names:
+                self.assertEqual(self.post("/api/settings", {"changes": {key: x}})[1]["values"][key], x)
+            self.assertEqual(self.post("/api/settings", {"changes": {key: "x"}})[0], 400)
+        old = ("mech1", "mech2", "old", "laptop")
+        files = [x + (".mp3" if x in old else ".wav") for x in voices]
+        files += [("" if x == "classic" else x + "-") + kind + ".wav" for x in cues for kind in ("right", "wrong")]
+        for f in files:
+            self.assertEqual(self.call("GET", "/sound/" + f)[0], 200, f)
 
     def test_only_this_machine(self):
         self.assertEqual(self.call("GET", "/api/home", Host="evil.example")[0], 403)

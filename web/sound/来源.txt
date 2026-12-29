@@ -1,2 +1,6 @@
-这 6 个音效来自 https://github.com/zyronon/TypeWords 的 public/sound 文件夹（GPL-3.0），下载于 2026-12-23，内容未改。
+下面 6 个音效来自 https://github.com/zyronon/TypeWords 的 public/sound 文件夹（GPL-3.0），下载于 2026-12-23，内容未改。
 mech1 机械键盘1，mech2 机械键盘2，old 老式机械键盘，laptop 笔记本键盘，wrong 打错（beep.wav），right 写对（correct.wav）。
+
+其余的 wav 是本项目用 packaging/make-sounds.py 合成的（GPL-3.0）：
+click 青轴，thock 麻将音，block 木块，bubble 气泡，typewriter 打字机；
+bell 铃铛，marimba 木琴，game 游戏机，piano 钢琴，soft 轻柔，各有 right 写对、wrong 写错。

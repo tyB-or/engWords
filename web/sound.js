@@ -1,7 +1,7 @@
 // 发音：只向自己的后端要，后端从有道取并存到本地。
 const el = new Audio();
 let run = 0;
-export const prefs = { accent: 'uk', rate: 1, autoplay: true, dictation_plays: 2, coll_play: false, key_sound: true, key_voice: 'mech2', effects: true };
+export const prefs = { accent: 'uk', rate: 1, autoplay: true, dictation_plays: 2, coll_play: false, key_sound: true, key_voice: 'mech2', effects: true, effect_voice: 'classic' };
 
 function once(text) {
   return new Promise(done => {

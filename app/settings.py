@@ -16,6 +16,7 @@ DEFAULTS = {
     "key_sound": True,
     "key_voice": "mech2",
     "effects": True,         # 写错、写对时的声音
+    "effect_voice": "classic",
     "accent": "uk",
     "rate": 1.0,
     "dictation_plays": 2,
@@ -107,8 +108,9 @@ CHECK = {
     "autoplay": _bool,
     "coll_play": _bool,
     "key_sound": _bool,
-    "key_voice": _choice("mech1", "mech2", "old", "laptop"),
+    "key_voice": _choice("mech1", "mech2", "old", "laptop", "click", "thock", "block", "bubble", "typewriter"),
     "effects": _bool,
+    "effect_voice": _choice("classic", "bell", "marimba", "game", "piano", "soft"),
     "accent": _choice("uk", "us"),
     "rate": _float(0.5, 1.5),
     "dictation_plays": _int(1, 5),
