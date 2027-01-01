@@ -5,7 +5,7 @@ import { alsoOf, phraseOf } from './word.js';
 
 const KIND = { prefix: '前缀', root: '词根', base: '基词', suffix: '后缀' };
 const SCOPE = {
-  due: ['到期复习', '上次学的和今天到期的意思。选了不记得的，今天在电脑上还要默写。'],
+  due: ['到期复习', '上次学的和今天到期的意思。选了不记得的，今天在电脑上还要拼写、再考一次。'],
   preview: ['新词预习', '今天要学的新词，先混个眼熟。电脑上照常从新学开始。'],
   today: ['今天学过', '今天学过和复习过的单词。不影响复习安排。'],
   wrong: ['错词', '近 30 天写错的单词和忘了的意思。不影响复习安排。'],
@@ -155,7 +155,7 @@ function finish() {
   });
   show(h('section', { class: 'panel p-done' }, h('h1', null, preview ? '看完了' : '刷完了'),
     h('p', null, preview ? `看了 ${r.total} 个新词。到电脑上从新学开始。` : r.scope === 'due' || r.bad.length ? `刷了 ${r.total} 个意思，${n ? `${n} 个不记得` : '都记得'}。` : `刷了 ${r.total} 个意思，都记得。`),
-    r.scope === 'due' && n > 0 && h('p', { class: 'muted' }, '不记得的单词，今天在电脑上还要默写。'),
+    r.scope === 'due' && n > 0 && h('p', { class: 'muted' }, '不记得的单词，今天在电脑上还要拼写、再考一次。'),
     n > 0 && h('ul', { class: 'p-list' }, r.bad.map(c => h('li', null, h('a', { href: wordAt(c.word) }, h('b', { lang: 'en' }, c.word), h('span', null, c.senses[0].pos + ' ' + c.senses[0].zh))))),
     n > 0 && h('button', { class: 'btn main p-wide', onclick: redo }, '再刷一遍不记得的'),
     r.left > 0 && !preview && h('button', { class: 'btn p-wide', onclick: more }, `再刷一批（还有 ${r.left} 个单词）`),

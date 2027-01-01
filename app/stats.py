@@ -126,7 +126,7 @@ def report():
         w, step, mine = r["word"], r["step"], letters.get(r["id"], [])
         if step == "follow":
             redo[w] = not r["first"]                # 重练是先跟写再拼写，拼写跟着跟写算
-        again = step in ("follow", "spell") and redo.get(w, r["mode"] in ("review", "weak", "pick"))
+        again = step in ("follow", "spell") and (r["mode"] == "review" or redo.get(w, r["mode"] in ("weak", "pick")))
         part = "redo" if again or step == "check" and not r["first"] else {"relearn": "new"}.get(r["mode"], r["mode"])
         row = rows.setdefault((part, step), {"part": part, "step": step, "ms": 0, "letters": 0, "ok": {}})
         row["ms"] += r["ms"]
@@ -153,7 +153,7 @@ def report():
 
 
 def situation(only=None):
-    """单词情况：每个单词一行。到期取最早的一项，难度取最难的一项，遗忘次数相加。only 只看一个单词。"""
+    """单词情况：每个单词一行。到期取最早的意思，难度取最难的一项，遗忘次数相加。only 只看一个单词。"""
     ix, today, level = library.index, settings.today(), study.levels()
     cards, state = defaultdict(list), {r["word"]: r for r in db.rows("SELECT * FROM state")}
     for r in db.rows("SELECT * FROM cards"):
@@ -190,7 +190,7 @@ def situation(only=None):
                 if st["relearn"] is not None:
                     row["state"] = "relearn"
                 else:
-                    row["due"] = min(c["due"] for c in mine) - today       # 还有几天，负数是逾期
+                    row["due"] = min((c["due"] for c in mine if c["kind"] == "sense"), default=today) - today       # 还有几天，负数是逾期
         out.append(row)
     return {"words": out}
 
@@ -203,7 +203,7 @@ def records(word):
     cards = {r["id"]: r for r in db.rows("SELECT * FROM cards WHERE word=?", (word,))}
     active = st["status"] == "learning" and st["relearn"] is None
     names = [(s["id"], s["pos"] + " " + s["zh"]) for s in library.core_senses(word)] + [(word + "#spell", "拼写")]
-    items = [{"name": name, "due": c["due"] - today if active else None, "ivl": c["ivl"], "d": None if c["d"] is None else round(c["d"], 1), "reps": c["reps"], "lapses": c["lapses"]}
+    items = [{"name": name, "due": c["due"] - today if active and c["kind"] == "sense" else None, "ivl": c["ivl"], "d": None if c["d"] is None else round(c["d"], 1), "reps": c["reps"], "lapses": c["lapses"]}
             for i, name in names for c in [cards.get(i)] if c]
     write = []
     for r in db.rows("SELECT step, COUNT(*) n, SUM(1-ok) wrong FROM log WHERE word=? AND step IN ('dictate','recall') GROUP BY step ORDER BY step", (word,)):

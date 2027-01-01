@@ -52,7 +52,7 @@ class PhoneStudy(Base):
         with self.assertRaises(ValueError):
             study.phone_answer(i, 1)
 
-    def test_forgotten_is_written_on_computer(self):
+    def test_forgotten_goes_to_second_round_on_computer(self):
         ws = self.ready()
         self.brush(ws[0], False)
         for w in ws[1:]:
@@ -61,18 +61,16 @@ class PhoneStudy(Base):
         self.assertEqual((o["review_left"], o["reviewed"]), (1, len(ws) - 1))
         self.assertFalse(stats.settle_day())
         path, _ = self.group()
-        self.assertEqual([p[:2] for p in path], [("recall", ws[0])])
+        self.assertEqual([p[:2] for p in path], [("spell", ws[0]), ("check", ws[0])])
         self.assertEqual(study.overview()["review_left"], 0)
         self.assertTrue(stats.settle_day())
 
-    def test_spelling_stays_on_computer(self):
+    def test_spelling_due_does_not_matter(self):
         ws = self.ready(spell=True)
         for w in ws:
             self.brush(w)
-        self.assertEqual(study.overview()["review_left"], len(ws))
-        path, _ = self.group()
-        self.assertEqual({p[0] for p in path}, {"recall"})
-        self.assertEqual({p[1] for p in path}, set(ws))
+        self.assertEqual(study.overview()["review_left"], 0)
+        self.assertIsNone(study.start())
 
     def test_cap_covers_both(self):
         self.ready(spell=True)
@@ -85,8 +83,7 @@ class PhoneStudy(Base):
         for w in mine[1:]:
             self.brush(w)
         self.assertEqual(study.phone_due(), [])
-        settings.save({"new_per_day": 1})
-        self.assertEqual(sorted(study._review_words(settings.current(), settings.today())), sorted(mine))
+        self.assertEqual(study._review_words(settings.current(), settings.today()), [])
 
     def test_running_round_follows(self):
         ws = self.ready()
@@ -103,7 +100,7 @@ class PhoneStudy(Base):
         self.brush(other, False)
         path, end = self.group(ses=study.start())
         self.assertNotIn(w, [p[1] for p in path])
-        self.assertEqual([p[:2] for p in path if p[1] == other], [("recall", other)])
+        self.assertEqual([p[:2] for p in path if p[1] == other], [("spell", other), ("check", other)])
         self.assertIsNone(end["item"])
         self.assertTrue(stats.settle_day())
 
@@ -118,7 +115,7 @@ class PhoneStudy(Base):
         path, _ = self.group(ses=study.start())
         self.assertIn(first[0], ws)
         self.assertNotIn(first[0], [p[1] for p in path])
-        self.assertEqual([p[0] for p in path if p[1] == first[1]], ["recall"])
+        self.assertEqual([p[0] for p in path if p[1] == first[1]], ["spell", "check"])
 
     def test_one_of_two_senses(self):
         self.ready()
@@ -137,9 +134,9 @@ class PhoneStudy(Base):
             if ses["item"]["w"] == w:
                 path.append(ses["item"]["step"])
                 if ses["item"]["step"] == "check":
-                    self.assertEqual(sorted(ses["senses"]), sorted(ids[1:]))
+                    self.assertEqual(sorted(ses["senses"]), sorted(ids[:1] if ses["item"]["redo"] else ids[1:]))      # 手机上忘了的，第 2 轮再考
             ses = self.step(ses)["session"]
-        self.assertEqual(path, ["check", "recall"])
+        self.assertEqual(path, ["check", "spell", "check"])
 
     def test_preview_matches_computer(self):
         settings.save({"new_per_day": 9})

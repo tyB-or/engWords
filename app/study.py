@@ -3,8 +3,8 @@
 一轮 = 新词 + 复习，每个环节都是全部单词做完，再进下一个：
   新词  新学（7 个一组，跟写、拼写）→ 听写 → 默写 → 辨义。
         每个环节结束时，错词重新跟写、拼写，又错的再来，直到没有错词；想不起来的意思也再考，直到记得。
-  复习  第 1 轮辨义；第 2 轮起先默写、再辨义，只做上一轮没过的词，直到没有错的。
-        意思记得、拼写到期的词从第 2 轮加入，只默写。
+  复习  只考意思。第 1 轮辨义；第 2 轮起先拼写、再辨义，只做还有意思不记得的词，直到没有错的。
+        拼写是照着意思加深印象，写错不影响排期，也不会多一轮。拼写在新词和薄弱专练里练，不会到期。
 积压挪回的“重学”词排在新词最前面。
 每次作答都在一个事务里写入，刷新或重启后从同一题继续。
 """
@@ -54,16 +54,16 @@ def levels():
             out[w] = "known"
         else:
             mine = ivl.get(w, {})
-            done = r["relearn"] is None and all((mine.get(c) or 0) >= KNOWN_IVL for c in library.card_ids(w))
+            done = r["relearn"] is None and all((mine.get(s["id"]) or 0) >= KNOWN_IVL for s in library.core_senses(w))
             out[w] = "known" if done else "learning"
     return out
 
 
 def due_words(day):
-    """到期的单词 -> 到期的卡。等待重学的词不算在内。"""
+    """到期的单词 -> 到期的意思。拼写不会到期；等待重学的词不算在内。"""
     out = {}
     for r in db.rows("""SELECT c.* FROM cards c JOIN state t ON t.word = c.word
-                        WHERE c.due <= ? AND t.status = 'learning' AND t.relearn IS NULL""", (day,)):
+                        WHERE c.due <= ? AND c.kind = 'sense' AND t.status = 'learning' AND t.relearn IS NULL""", (day,)):
         w = r["word"]
         if w in library.index.words and r["id"] in library.card_ids(w):
             out.setdefault(w, []).append(dict(r))
@@ -71,8 +71,8 @@ def due_words(day):
 
 
 def phoned(day):
-    """今天在手机上刷过的到期单词 -> 是不是都记得。"""
-    return {r[0]: bool(r[1]) for r in db.rows("SELECT word, MIN(ok) FROM log WHERE day=? AND mode='phone' GROUP BY word", (day,))}
+    """今天在手机上刷过的到期单词。"""
+    return _done(day, "phone")
 
 
 def _unasked(day):
@@ -90,32 +90,37 @@ def lately(day):
 
 
 def due_today(day):
-    """今天要复习的单词 -> 要考的卡：到期的，加上学过以后还没再考过的单词的全部意思。
-    手机上选了不记得的，当天要在电脑上默写，算作拼写到期。"""
+    """今天要复习的单词 -> 要考的意思：到期的，加上学过以后还没再考过的单词的全部意思。
+    手机上选了不记得的，当天要在电脑上拼写、再考一次，带 again。"""
     due = due_words(day)
     for w in _unasked(day):
         have, ids = {c["id"] for c in due.get(w, [])}, {s["id"] for s in library.core_senses(w)}
         more = [dict(r) for r in db.rows("SELECT * FROM cards WHERE word=? AND (last IS NULL OR last < ?)", (w, day)) if r["id"] in ids - have]
         if more:
             due.setdefault(w, []).extend(more)
-    for r in db.rows("""SELECT p.word FROM log p JOIN state t ON t.word = p.word
+    for r in db.rows("""SELECT DISTINCT p.word, p.card FROM log p JOIN state t ON t.word = p.word
                         WHERE p.day = ? AND p.mode = 'phone' AND p.ok = 0 AND t.status = 'learning' AND t.relearn IS NULL
-                        AND NOT EXISTS (SELECT 1 FROM log l WHERE l.word = p.word AND l.day = p.day AND l.mode IN ('review','weak','pick')
-                                        AND l.step = 'recall' AND l.id > p.id)""", (day,)):
+                        AND NOT EXISTS (SELECT 1 FROM log l WHERE l.card = p.card AND l.day = p.day AND l.mode IN ('review','weak','pick')
+                                        AND l.step = 'check' AND l.ok = 1 AND l.id > p.id)""", (day,)):
         w = r["word"]
-        if w in library.index.words and not any(c["id"] == w + "#spell" for c in due.get(w, [])):
-            due.setdefault(w, []).append({"id": w + "#spell", "word": w, "due": day})
+        if w in library.index.words and r["card"] in library.card_ids(w):
+            due.setdefault(w, []).append({"id": r["card"], "word": w, "due": day, "again": True})
     return due
 
 
+def _ids(due, word, again=False):
+    """今天要考的意思里，还没考过的；again 是手机上选了不记得的。"""
+    return {c["id"] for c in due.get(word, []) if c.get("again", False) == again}
+
+
 def reviewed_words(day, due=None):
-    """今天复习过的单词。手机上刷过、电脑上还要写的，写完才算。"""
+    """今天复习过的单词。手机上刷过的，到期的意思都考完、没有不记得的才算。"""
     due = due_today(day) if due is None else due
     return _done(day, "review") | {w for w in phoned(day) if w not in due}
 
 
 def _oldest(due, day):
-    """复习的先后：手机上刷过、还没写的在最前，其余到期久的在前。"""
+    """复习的先后：手机上刷过、还没做完的在最前，其余到期久的在前。"""
     first = phoned(day)
     return sorted(due, key=lambda w: (w not in first, min(c["due"] for c in due[w]), w))
 
@@ -183,7 +188,7 @@ def overview():
     cap, fresh = s["review_cap"], lately(day)
     recent, old = _portion(s, day, due)
     left, room = len(recent) + len(old), max(0, cap - len(reviewed - fresh))
-    todo = len([w for w in due if w not in reviewed and w not in fresh])      # 自测过、还差默写的词已算在 reviewed 里
+    todo = len([w for w in due if w not in reviewed and w not in fresh])      # 考过一部分意思的词已算在 reviewed 里
     goal = len(reviewed | set(recent)) + (min(todo, room) if cap else todo)
     waiting = relearn_words()
     fresh = _fresh(s)
@@ -586,7 +591,7 @@ def practice(words):
 
 def pick(words=None):
     """自选：按单词现在的状态学或复习，算进复习安排。没学过的、待重学的、手动标为已掌握的按新词学；
-    学过的复习，到期的算今天的复习，没到期的意思和拼写都考。不给 words 就接着上次的做。"""
+    学过的复习，到期的算今天的复习，没到期的考全部意思。不给 words 就接着上次的做。"""
     backup.daily()
     with db.tx():
         day = settings.today()
@@ -641,6 +646,10 @@ def _load(kind):
         _upgrade(ses)
     if old:
         _to_rounds(ses)
+    if "lean" not in ses:
+        _to_senses(ses)
+        old = True
+    if old:
         _advance(ses)
         _save(ses)          # 错词是打乱的，存下来才每次都一样
     gone = {w for w in ses["new"] + ses["review"] if w not in library.index.words}
@@ -662,8 +671,7 @@ def _upgrade(ses):
     ses["phase"] = order[max(0, len(order) - len(phases) - 1)]
     ses.update(batch=None, closed=[], errs={}, keep=None)
     if ses["part"] == "review":
-        due = due_words(settings.today())
-        ses["keep"] = [w for w in ses["review"] if w in ses.get("unknown", ()) or _spell_due(ses, w, due)]
+        ses["keep"] = [w for w in ses["review"] if w in ses.get("unknown", ()) or _writes(ses)]
     left = {i["w"] for i in queue} | set(ses["redo"]) | set(ses["forgot"])
     if ses["part"] == "review" and ses["phase"] != "review:recall":
         left |= set(ses["keep"])
@@ -674,7 +682,7 @@ def _upgrade(ses):
 
 def _to_rounds(ses):
     """旧版的复习是辨义、听写、默写各一遍。没做完的接着做：考过的不再考，剩下的按轮次来。"""
-    ses.update(round=1, slip=[])
+    ses["round"] = 1
     if not _rounds(ses):
         return
     ses["phases"] = [p for p in ses["phases"] if p not in ("review:dictate", "review:recall")]
@@ -682,7 +690,7 @@ def _to_rounds(ses):
         return
     fresh = [i for i in ses["queue"] if not i["redo"]]
     if ses["phase"] == "review:recall":
-        ses["round"], ses["slip"] = 2, [w for w in ses["keep"] if w not in ses["closed"] and w not in [i["w"] for i in fresh]]
+        ses["round"] = 2
     elif ses["phase"] == "review:dictate":
         ses["phase"], fresh = "review:check", []
     if fresh != ses["queue"]:
@@ -690,6 +698,39 @@ def _to_rounds(ses):
     ses["queue"], ses["redo"] = fresh, []
     ses["turn"] += 1        # 页面上还开着的旧题作废
     db.run("DELETE FROM sessions WHERE kind='undo'")
+
+
+def _to_senses(ses):
+    """旧版的复习还要默写。没做完的接着做：默写不做了，只有拼写到期的词去掉，想不起来的意思先拼写再考。"""
+    ses["lean"] = True
+    ses.pop("slip", None)
+    if not _rounds(ses):
+        return
+    due = due_today(settings.today())
+    ses["due"] = [w for w in ses["due"] if w in due]
+    db.run("DELETE FROM sessions WHERE kind='undo'")
+    if ses["slot"] != "pick":
+        done = _done(settings.today(), "review") | set(ses["closed"] if ses["part"] == "review" else ()) | set(ses["forgot"])
+        ses["review"] = [w for w in ses["review"] if w in due or w in done]
+    if ses["part"] != "review":
+        return
+    ses["keep"] = []
+    _phone_forgot(ses, due)
+    if ses["phase"] == "review:recall":
+        ses["phase"], ses["batch"] = "review:spell", None
+        ses["queue"] = [dict(i, step="spell", redo=True) for i in ses["queue"] if i["w"] in ses["forgot"]]
+        ses["past"], ses["shut"] = [], False
+        ses["turn"] += 1        # 页面上还开着的默写作废
+    left = {i["w"] for i in ses["queue"]} | set(ses["forgot"])
+    ses["closed"] = [w for w in ses["review"] if w not in left]
+
+
+def _phone_forgot(ses, due):
+    """手机上选了不记得的意思，直接进第 2 轮。"""
+    for w in ses["review"]:
+        more = [i for i in sorted(_ids(due, w, True)) if i not in ses["forgot"].get(w, [])]
+        if more:
+            ses["forgot"][w] = ses["forgot"].get(w, []) + more
 
 
 def _use(ses):
@@ -728,14 +769,14 @@ def _open(slot, mode, groups, review, waiting=(), extra=False, ask=None, due=())
     """groups 是分好组的新词，review 是复习的词。
     phase 是现在的环节，phases 是还没开始的环节，queue 是手上这一批剩下的题；
     redo 是这个环节写错、要重新跟写的词，forgot 是想不起来、要再考的意思；
-    round 是复习的第几轮，slip 是这一轮默写没写对的词；
+    round 是复习的第几轮；
     closed 是这个环节已经过关的词，只增不减；batch 是手上这一批的词，以及对的、错的；
-    keep 是复习里要接着默写的词；errs 是每个环节错过的词；ask 是辨义常错只考哪几个意思；used 是最近一次开始的时间；
+    keep 是“只练这些”里要接着默写的词；errs 是每个环节错过的词；ask 是辨义常错只考哪几个意思；used 是最近一次开始的时间；
     due 是自选里到期的词，on 是自选在哪天做；past 是手上这一批答过的题，供回看和改成绩，shut 表示那一批已经做完、换到下一批了。"""
     ses = {"id": uuid.uuid4().hex[:12], "slot": slot, "mode": mode, "groups": [list(g) for g in groups],
            "new": [w for g in groups for w in g], "review": list(review), "waiting": list(waiting),
            "phases": list(PHASES["smart" if mode == "new" else mode]), "queue": [], "redo": [], "part": "new", "phase": "",
-           "forgot": {}, "missed": [], "peeks": [], "closed": [], "batch": None, "keep": None, "errs": {}, "skipped": [], "answered": 0, "turn": 0, "round": 1, "slip": [],
+           "forgot": {}, "missed": [], "peeks": [], "closed": [], "batch": None, "keep": None, "errs": {}, "skipped": [], "answered": 0, "turn": 0, "round": 1, "lean": True,
            "plan": _plan(settings.current()), "extra": extra, "ask": ask or {}, "used": time.time(),
            "due": list(due), "on": settings.today(), "past": [], "shut": False}
     _advance(ses)
@@ -747,7 +788,7 @@ def _open(slot, mode, groups, review, waiting=(), extra=False, ask=None, due=())
 
 def _drop(ses, words, refill=False):
     """从这一轮里去掉一些词。refill 是去掉以后补上新词。"""
-    for k in ("new", "review", "redo", "closed", "keep", "slip"):
+    for k in ("new", "review", "redo", "closed", "keep"):
         ses[k] = ses[k] and [w for w in ses[k] if w not in words]
     ses["errs"] = {k: [w for w in v if w not in words] for k, v in ses["errs"].items()}
     if ses["batch"]:
@@ -782,35 +823,26 @@ def _rounds(ses):
 
 
 def _round(ses):
-    """复习第 1 轮是辨义。第 2 轮起先默写上一轮没过的词，再考其中想不起来的意思。都过了返回 False。"""
-    if ses["phase"] == "review:recall" and ses["forgot"]:
-        ses["phase"] = "review:check"
-        ses["queue"] = _run(random.sample(sorted(ses["forgot"]), len(ses["forgot"])), "check", redo=True)
-        return True
-    words = [w for w in ses["keep"] if w not in ses["closed"]]
-    if words:
-        ses["round"] += 1
-        ses["phase"], ses["slip"] = "review:recall", []
-        ses["queue"] = _run(random.sample(words, len(words)), "recall", redo=ses["round"] > 2)      # 第 2 轮是今天第一次默写，要算成绩
-    return bool(words)
+    """复习第 1 轮是辨义。第 2 轮起先把有意思不记得的词都拼写一遍，再考那几个意思。都记得了返回 False。"""
+    step = "check" if ses["phase"] == "review:spell" else "spell"
+    if ses["forgot"]:
+        ses["round"] += step == "spell"
+        ses["phase"] = "review:" + step
+        words = random.sample(sorted(ses["forgot"]), len(ses["forgot"]))
+        if ses["past"] and words[0] == ses["past"][-1]["w"]:       # 刚做过的词不马上再来
+            words.append(words.pop(0))
+        ses["queue"] = _run(words, step, redo=True)
+    return bool(ses["forgot"])
 
 
 def _writes(ses):
-    return _rounds(ses) or any(p.endswith((":dictate", ":recall")) for p in PHASES[ses["mode"]])
+    """除了新词，还有没有听写、默写。"""
+    return any(p in ("review:dictate", "review:recall") for p in PHASES[ses["mode"]])
 
 
 def _hears(ses):
     """听写关掉后，只有专门练听写时才听写。"""
     return settings.current()["dictation"] or ses["mode"] in ("dictate", "quiz-dictate")
-
-
-def _spell_due(ses, word, due):
-    """复习时要不要练拼写：练习都练，平常看拼写到期没有。"""
-    if _alone(ses):
-        return _writes(ses)
-    if ses["slot"] == "pick" and word not in ses["due"]:
-        return True
-    return ses["slot"] == "practice" or any(c["id"].endswith("#spell") for c in due.get(word, []))
 
 
 def _phase_words(ses, phase, due):
@@ -820,8 +852,8 @@ def _phase_words(ses, phase, due):
     if part == "new":
         return ses["new"]
     if step == "check":
-        return [w for w in ses["review"] if ses["slot"] in ("practice", "weak") or ses["slot"] == "pick" and w not in ses["due"] or any(not c["id"].endswith("#spell") for c in due.get(w, []))]
-    return ses["keep"] if ses["keep"] is not None else [w for w in ses["review"] if _spell_due(ses, w, due)]
+        return [w for w in ses["review"] if ses["slot"] in ("practice", "weak") or ses["slot"] == "pick" and w not in ses["due"] or _ids(due, w)]
+    return ses["keep"] if ses["keep"] is not None else ses["review"]
 
 
 def _advance(ses):
@@ -844,11 +876,13 @@ def _advance(ses):
                 ses["closed"] = []
             ses["part"] = part
             if part == "review" and ses["keep"] is None:
-                if ses["mode"] in ("smart", "review"):       # 已经在手机上刷过、又不用写的
+                if ses["mode"] in ("smart", "review"):       # 已经在手机上刷过的
                     ses["review"] = [w for w in ses["review"] if w in due]
                 if ses["mode"] == "pick":
                     ses["review"] = [w for w in ses["review"] if w in due or w not in ses["due"]]
-                ses["keep"] = [w for w in ses["review"] if _spell_due(ses, w, due)]
+                ses["keep"] = list(ses["review"]) if _writes(ses) else []
+                if _rounds(ses):
+                    _phone_forgot(ses, due)
             words = _phase_words(ses, phase, due)
             if step == "learn":
                 ses["queue"] = _learn(ses["groups"])
@@ -885,11 +919,7 @@ def _mark(ses, item, clean):
         return
     if w not in b["ok"]:
         b["ok"].append(w)
-    if ses["round"] > 1:        # 默写和辨义在同一轮里都对才过关
-        if w not in ses["slip"] and w not in ses["forgot"] and w not in ses["closed"]:
-            ses["closed"].append(w)
-        return
-    wait = phase == "review:dictate" or phase == "review:check" and w in ses["keep"]       # 复习时后面还要写
+    wait = phase == "review:dictate" or phase == "review:check" and w in ses["keep"]       # 练习时后面还要写
     if (not wait or _alone(ses)) and w not in ses["redo"] and w not in ses["forgot"] and w not in ses["closed"]:
         ses["closed"].append(w)
 
@@ -900,7 +930,7 @@ def _mode(ses, word):
         return "practice"
     if ses["slot"] == "weak":       # 到期的内容正好都考到了，才算今天的复习
         due = {c["id"] for c in due_today(settings.today()).get(word, [])}
-        return "review" if due and due <= set(ses["ask"].get(word) or [word + "#spell"]) else "weak"
+        return "review" if due and due <= set(ses["ask"].get(word, ())) else "weak"
     if ses["slot"] == "pick" and ses["part"] == "review" and word not in ses["due"]:       # 没到期、自己选来复习的
         return "pick"
     return "review" if ses["part"] == "review" else "relearn" if word in ses["waiting"] else "new"
@@ -991,7 +1021,7 @@ def _drill(ses, item):
     reps = {r["id"]: r["reps"] for r in db.rows("SELECT id, reps FROM cards WHERE word=?", (item["w"],))}
     ahead = {"new:recall": 1, "new:check": 2}.get(ses["phase"], 0) if ses["slot"] != "practice" else int(item["redo"])
     if ses["phase"] == "review:check":
-        ahead += ses["round"] - 1       # 刚默写过这一条，重考换一条
+        ahead += ses["round"] - 1       # 重考换一条
     return {s["id"]: library.drill(s, (reps.get(s["id"]) or 0) + ahead) for s in library.core_senses(item["w"])}
 
 
@@ -1007,7 +1037,7 @@ def _check_senses(ses, word):
     if ses["slot"] == "pick" and word not in ses["due"]:
         return ids
     if ses["slot"] != "practice":
-        due = {c["id"] for c in due_today(settings.today()).get(word, [])}
+        due = _ids(due_today(settings.today()), word)
         ids = [i for i in ids if i in due] or ids
     return ids
 
@@ -1212,13 +1242,13 @@ def _after_recall(ses, w, ok, day, mode):
                       ON CONFLICT(id) DO UPDATE SET s=NULL, d=excluded.d, due=excluded.due, last=NULL, ivl=0""",
                    (s["id"], w, fsrs.first(fsrs.GOOD)[1], day + 1))
         _set_state(w, status="learning", **({"relearn": None, "known_by": None} if fresh else {"learned": day}))
-    elif ses["slot"] == "weak" or mode == "pick" or mode == "review" and (not ok or spell in {c["id"] for c in due_words(day).get(w, [])}):
+    elif ses["slot"] == "weak":
         grade(spell, w, rating, day)
 
 
 def answer_check(session_id, turn, results, ms=0):
     """看搭配想词性和意思：每个词义选记得或不记得。看过提示的算不记得。
-    第一次的结果用来排期；有想不起来的，新词先重练、复习先默写，再考这些意思，直到记得。"""
+    第一次的结果用来排期；有想不起来的，新词先重练、复习先拼写，再考这些意思，直到记得。"""
     with db.tx():
         ses = _current(session_id, turn)
         item = ses["queue"][0]
@@ -1241,7 +1271,7 @@ def answer_check(session_id, turn, results, ms=0):
 # past 里每题一条，带着作答之前这个单词的排期和它在这一轮里的位置；改成绩就是退回去，按新的成绩重算这一个单词。
 # 这一批做完、换到下一批以后（shut），只能改最后一题：退回作答前的整个样子（undo）再算。
 
-LISTS = ("redo", "slip", "closed", "keep", "missed")
+LISTS = ("redo", "closed", "keep", "missed")
 
 
 def _begin(ses, item):
@@ -1276,24 +1306,19 @@ def _end(ses, item, e):
 
 def _note(ses, item, e):
     """这一题的成绩怎么影响这一轮：要不要重练、过没过关。"""
-    w = e["w"]
+    w, laps = e["w"], _rounds(ses) and ses["part"] == "review"       # 复习不用重练，下一轮再来
     if e["step"] == "check":
-        bad = [i for i, ok in e["results"].items() if not ok]
-        if w not in ses["slip"]:        # 意思想起来了、默写又错了的，下一轮两样都再来
-            ses["forgot"].pop(w, None)
+        bad = [i for i in ses["forgot"].pop(w, []) if i not in e["results"]] + [i for i, ok in e["results"].items() if not ok]
         if bad:
             ses["forgot"][w] = bad
-            if not item["redo"]:
-                if not (_rounds(ses) and ses["part"] == "review"):
-                    ses["redo"].append(w)
+            if not item["redo"] and not laps:
+                ses["redo"].append(w)
                 if ses["keep"] is not None and w not in ses["keep"] and _writes(ses):
                     ses["keep"].append(w)
-    elif not e["ok"]:
+    elif not e["ok"] and not laps:
         if e["step"] == "dictate":
             ses["missed"].append(w)
-        if ses["round"] > 1:
-            ses["slip"].append(w)
-        elif w not in ses["redo"]:
+        if w not in ses["redo"]:
             ses["redo"].append(w)
     _mark(ses, item, e["ok"])
 
@@ -1407,14 +1432,14 @@ def slip(session_id, turn):
 
 
 def phone_due():
-    """手机上“到期复习”的内容：今天这一份复习里到期的意思，(单词, 词义编号)。拼写不在手机上考。"""
+    """手机上“到期复习”的内容：今天这一份复习里到期的意思，(单词, 词义编号)。"""
     s, day = settings.current(), settings.today()
     due, words = due_today(day), []
     for slot in ("main", "review"):         # 电脑上已经安排进这一轮的先刷
         ses = _load(slot)
         words += [w for w in ses["review"] if w in due] if ses and ses["queue"] else []
     words = list(dict.fromkeys(words + sum(_portion(s, day, due), [])))
-    return [(w, s["id"]) for w in words for ids in [{c["id"] for c in due[w]}] for s in library.core_senses(w) if s["id"] in ids]
+    return [(w, s["id"]) for w in words for ids in [_ids(due, w)] for s in library.core_senses(w) if s["id"] in ids]
 
 
 def phone_answer(card_id, ok, ms=0):
@@ -1424,7 +1449,7 @@ def phone_answer(card_id, ok, ms=0):
     with db.tx():
         day, w = settings.today(), str(card_id).rsplit("#", 1)[0]
         _need(w)
-        if card_id == w + "#spell" or card_id not in [c["id"] for c in due_today(day).get(w, [])]:
+        if card_id not in _ids(due_today(day), w):
             return {"counted": False}
         db.run("INSERT INTO log(ts,day,word,mode,step,card,ok,first,slip,answer,ms) VALUES(?,?,?,'phone','check',?,?,1,0,'',?)",
                (config.now().timestamp(), day, w, card_id, int(ok), min(max(int(ms), 0), MAX_MS)))
@@ -1437,9 +1462,10 @@ def phone_answer(card_id, ok, ms=0):
 
 
 def _follow_phone(ses, w, day):
-    """电脑上正在进行的一轮：手机上考过的意思不再考，不记得的加进默写。"""
+    """电脑上正在进行的一轮：手机上考过的意思第 1 轮不再考，不记得的从第 2 轮开始。"""
+    due = due_today(day)
     if "review:check" in ses["phases"]:
-        if w not in due_today(day):
+        if w not in due:
             _drop(ses, {w})
             db.run("DELETE FROM sessions WHERE kind='undo'")
             _save(ses)
@@ -1447,15 +1473,13 @@ def _follow_phone(ses, w, day):
     item = next((i for i in ses["queue"] if i["w"] == w and i["step"] == "check" and not i["redo"]), None)
     if ses["phase"] != "review:check" or not item:
         return
-    good = phoned(day)[w]
-    if not good and w not in ses["keep"]:
-        ses["keep"].append(w)
     if ses["queue"][0] is item:
         ses["turn"] += 1            # 电脑上正显示着这一题，作废重取
-    if all(c["id"].endswith("#spell") for c in due_today(day).get(w, [])):
+    _phone_forgot(ses, due)
+    if not _ids(due, w):
         ses["queue"].remove(item)
         db.run("DELETE FROM sessions WHERE kind='undo'")
-        _mark(ses, item, good)
+        _mark(ses, item, w not in ses["forgot"])
         _advance(ses)
     _save(ses)
 

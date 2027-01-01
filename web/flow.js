@@ -11,7 +11,7 @@ const GROUPS = [['今天的任务', ''], ['薄弱专练', '算进复习安排'],
 const KINDS = {
   smart: [0, '智能学习', '先学新词，再复习', '先学新词，再复习上次学的和到期的词。每天做完这个就够了。'],
   new: [0, '只学新词', '复习留到后面', '新学、听写、默写、辨义都做，复习留到后面。'],
-  review: [0, '只复习', '上次学的和到期的词', '第 1 轮辨义，考上次学的词和到期的意思；之后每轮先默写再辨义，只做没过的词，直到没有错的。'],
+  review: [0, '只复习', '上次学的和到期的词', '第 1 轮辨义，考上次学的词和到期的意思；有不记得的，之后每轮先拼写再辨义，直到都记得。'],
   dictate: [1, '听写常错', '听得出，写不对', '听发音写单词，再默写一遍确认。'],
   recall: [1, '默写常错', '看意思，写不出', '看意思和搭配，写出单词。'],
   check: [1, '辨义常错', '想不起词性和意思', '看搭配，想词性和意思。只考忘过的那个意思。'],
@@ -214,7 +214,7 @@ async function lobby() {
     const [label] = plan(at), left = wait(at), daily = at in how;
     const cards = [at !== 'review' && big('新词', o.new_left, o.new_done + o.relearned ? `今天已完成 ${o.new_done + o.relearned} 个` : '今天还没开始'), at !== 'new' && big('复习', o.review_left, o.reviewed ? `今天已完成 ${o.reviewed} 个` : o.recent ? `上次学的 ${o.recent} 个，到期的 ${o.review_left - o.recent} 个` : o.review_left ? '今天还没开始' : '今天没有要复习的')].filter(Boolean);
     side.replaceChildren(...[h('h2', null, at === 'smart' ? sum ? '今天的都完成了' : '今天的学习' : KINDS[at][1]), h('p', { class: 'tell' }, at === 'smart' && sum ? wrapped(sum) : KINDS[at][3]),
-      daily && h('div', { class: 'plan-n' + (cards.length < 2 ? ' one' : '') }, cards), at === 'pick' && left && track(c.picked, 'pick'), at === 'pick' && !left && h('ul', { class: 'rules' }, [['没学过、待重学、已掌握的', '按新词学：新学、听写、默写、辨义。占今天的新词数量'], ['到期的', '按复习做，算今天的复习'], ['还没到期的', '意思和拼写都考。答对往后排，答错提前']].map(([a, b]) => h('li', null, h('b', null, a), b))),
+      daily && h('div', { class: 'plan-n' + (cards.length < 2 ? ' one' : '') }, cards), at === 'pick' && left && track(c.picked, 'pick'), at === 'pick' && !left && h('ul', { class: 'rules' }, [['没学过、待重学、已掌握的', '按新词学：新学、听写、默写、辨义。占今天的新词数量'], ['到期的', '按复习做，算今天的复习'], ['还没到期的', '考全部意思。记得就往后排，不记得就提前']].map(([a, b]) => h('li', null, h('b', null, a), b))),
       daily && track(at === 'new' ? c.bars.slice(0, -1) : at === 'review' ? c.bars.slice(-1) : c.bars, null),
       at === 'quiz' && h('div', { class: 'line' }, h('b', null, '考什么'), h('div', { class: 'seg', role: 'group', 'aria-label': '考什么' }, ['dictate', 'recall', 'check'].map(x => h('button', { 'aria-pressed': String(set.quiz_step === x), onclick: () => save('quiz_step', x) }, STEP[x])))),
       at === 'smart' && c.held > 0 && h('p', { class: 'muted small' }, `“自选”里还有 ${c.held} 个新词没学完，占着今天的新词数量。`),
@@ -550,7 +550,7 @@ function answered(w, result, step, blank, cover, lap) {
   keys = { sound: () => speak(w.word), space: go, back: () => { if (canFix) slip(); }, detail: () => more(w), done: true };
   const main = document.getElementById('main');
   main.querySelector('.ask').replaceWith(h('p', { class: 'ask verdict ' + (good ? 'good' : 'wrong'), role: 'status' }, h('b', null, (good ? '✓ ' : '✗ ') + text),
-    !result.ok && !blank && ['　你写的 ', h('del', { lang: 'en' }, result.typed)], !good && h('span', { class: 'muted' }, lap ? '　下一轮再来' : '　这一环节做完后再跟写、拼写一遍')));
+    !result.ok && !blank && ['　你写的 ', h('del', { lang: 'en' }, result.typed)], !good && h('span', { class: 'muted' }, lap ? '　拼写只为加深印象，不影响复习安排' : '　这一环节做完后再跟写、拼写一遍')));
   main.querySelector('.say').textContent = '';
   main.querySelector('.answers').replaceChildren(button('下一个', '空格', next, true), ...(canFix ? [button('打错了，算我对', '退格', slip)] : []));
   allowMore(true); allowTurn(true);
@@ -562,7 +562,7 @@ function answered(w, result, step, blank, cover, lap) {
 
 // 一次一个意思，按键只管现在这一个：空格看答案，先算记得，没想对按 2；想不起来直接按 2。再按空格到下一个意思。
 // ↑ ↓ 回到看过的意思，也能改。每次显示答案、换到下一个意思以后，0.3 秒内不接受空格，免得连按带过。
-// 都看完就提交。复习下一轮会默写；其余的有不记得的，照着写一遍单词
+// 都看完就提交。复习下一轮会拼写；其余的有不记得的，照着写一遍单词
 function check(w) {
   const ids = ses.senses, picks = {}, n = ids.length, lap = ses.round, tag = lapTag();
   const st = studyCard(w, 'check', { drill: w.drill, ids });

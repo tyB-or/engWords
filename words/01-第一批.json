@@ -810,7 +810,8 @@
      ]
     }
    ],
-   "memo": "拉(tract)到一起(con)签[n1|合同]，钱包[v1|收缩]，还[v2|感染]了病",
+   "memo": "向一起(con)拉(tract)，就是[v1|收缩]",
+   "chain": "[v3|签]了[n1|合同]，开支[v1|收缩]，人却[v2|感染]了病",
    "origin": "拉丁语 contrahere（拉到一起、达成交易）= con-（一起）+ trahere（拉）。",
    "background": "名词先出现；动词最初只表示“拉到一起”，“签约”的意思是后来才有的。",
    "analysis": "con（一起）+ tract（拉）：双方拉到一起是“合同”，东西往一起拉是“收缩”。",
@@ -1053,7 +1054,8 @@
      ]
     }
    ],
-   "memo": "从书里向外(ex)拉(tract)：[v1|取出]一段[n1|选段]",
+   "memo": "从里面向外(ex)拉(tract)，就是[v1|提取]",
+   "chain": "[v1|提取]出来的，文字是[n1|选段]，汁水是[n2|提取物]",
    "origin": "拉丁语 extrahere = ex-（向外）+ trahere（拉）。",
    "background": "",
    "analysis": "ex（向外）+ tract（拉）：向外拉出来。",
@@ -1187,7 +1189,8 @@
      ]
     }
    ],
-   "memo": "从全文拉(tract)开(abs)，[v1|提取]出[a1|抽象的][n1|摘要]",
+   "memo": "从全文拉(tract)开(abs)，[a1|抽象的]",
+   "chain": "论文的[n1|摘要]，是从全文[v1|提取]出来的[a1|抽象的]要点",
    "origin": "拉丁语 abstrahere = abs-（离开）+ trahere（拉）。",
    "background": "",
    "analysis": "abs（离开，ab- 在 t 前的写法）+ tract（拉）：从具体的东西上拉开。",
@@ -1262,6 +1265,7 @@
     }
    ],
    "memo": "有(ive)把人拉(tract)向(at)自己的本领，真是[a1|有吸引力的]",
+   "chain": "[a1|好看的]人是[a1|有吸引力的]",
    "origin": "attract + -ive。",
    "background": "",
    "analysis": "at（向）+ tract（拉）+ ive（有…性质的）：有吸引力的。",
@@ -1429,7 +1433,8 @@
      ]
     }
    ],
-   "memo": "往里面(in)看(spect)个仔细的人(or)，是[n1|检查员]，也是[n2|警督]",
+   "memo": "往里面(in)看(spect)个仔细的人(or)，是[n1|检查员]",
+   "chain": "[n1|检查员]查工作，[n2|警督]查案子",
    "origin": "拉丁语 inspector，来自 inspicere（往里看）。",
    "background": "",
    "analysis": "in（向内）+ spect（看）+ or（人）：检查的人。",
@@ -1554,7 +1559,8 @@
      ]
     }
    ],
-   "memo": "走过了又回(re)头看(spect)他，处处[v1|尊重]，每个[n2|方面]都让人[n1|尊敬]",
+   "memo": "走过了又回(re)头看(spect)：[n1|尊敬]",
+   "chain": "[v1|尊敬]一个人，要看他好的[n2|方面]",
    "origin": "拉丁语 respicere（回头看、看重）= re-（回）+ specere（看）。",
    "background": "",
    "analysis": "re（回）+ spect（看）：回头看，引申为“看重”。",
@@ -1683,7 +1689,8 @@
      ]
     }
    ],
-   "memo": "向外(ex)看(pect)了又看，[v1|预计]客人到，[v2|期望]他带礼物",
+   "memo": "向外(ex)看(pect)了又看，[v1|预计]",
+   "chain": "[v3|怀孕]的人[v1|预料]孩子快来了，[v2|期望]他健康",
    "origin": "拉丁语 exspectare（向外看、等候）= ex-（向外）+ spectare（看）。",
    "background": "",
    "analysis": "ex（向外）+ (s)pect（看）：伸着头向外看，就是在等、在盼。",
@@ -1778,7 +1785,8 @@
      "forms": []
     }
    ],
-   "memo": "看(vis)得(ible)见，那就是[a1|看得见的]、[a2|明显的]",
+   "memo": "看(vis)得(ible)见，那就是[a1|看得见的]",
+   "chain": "[a1|看得见的]，就是[a2|明显的]",
    "origin": "拉丁语 visibilis（能看见的），来自 videre（看见）。",
    "background": "",
    "analysis": "vis（看见）+ ible（能…的）：能看见的。",
@@ -1865,6 +1873,7 @@
     }
    ],
    "memo": "看(vis)不(in)到(ible)，就是[a1|看不见的]",
+   "chain": "[a1|看不见的]是空气，[a2|无形的]是服务贸易",
    "origin": "拉丁语 invisibilis = in-（不）+ visibilis（能看见的）。",
    "background": "",
    "analysis": "in（不）+ vis（看见）+ ible（能…的）：不能看见的。",
@@ -2078,7 +2087,8 @@
      ]
     }
    ],
-   "memo": "往国内(im)运(port)的[n1|进口商品]，都靠[v1|进口]",
+   "memo": "往国内(im)运(port)：[v1|进口]",
+   "chain": "[n1|进口商品]是从国外[v1|进口]的，数据是从外面[v2|导入]的",
    "origin": "拉丁语 importare（带进来）= in-（向内）+ portare（搬、运）。",
    "background": "",
    "analysis": "im（向内，in- 在 p 前的写法）+ port（运）：运进来。",
@@ -2213,7 +2223,8 @@
      ]
     }
    ],
-   "memo": "往国外(ex)运(port)的[n1|出口商品]，都靠[v1|出口]",
+   "memo": "往国外(ex)运(port)：[v1|出口]",
+   "chain": "[n1|出口商品]是往国外[v1|出口]的，数据是往外面[v2|导出]的",
    "origin": "拉丁语 exportare（运出去）= ex-（向外）+ portare（搬、运）。",
    "background": "",
    "analysis": "ex（向外）+ port（运）：运出去。",
@@ -2509,7 +2520,8 @@
      ]
     }
    ],
-   "memo": "横过(trans)大海去运(port)货，[v1|运送]全靠[n1|交通]",
+   "memo": "横过(trans)大海去运(port)：[n1|交通]",
+   "chain": "[n1|交通]就是[v1|运输]人和货",
    "origin": "拉丁语 transportare = trans-（横过）+ portare（搬、运）。",
    "background": "",
    "analysis": "trans（横过）+ port（运）：从这边运到那边。",
@@ -2672,7 +2684,8 @@
      "forms": []
     }
    ],
-   "memo": "在下面(sup)托着拿(port)稳：[v2|支撑]你，[v1|支持]你，[v3|供养]你，全是[n1|帮助]",
+   "memo": "在下面(sup)托着拿(port)：[v1|支持]",
+   "chain": "柱子[v2|支撑]房子，父母[v3|供养]孩子，朋友[v1|支持]你",
    "origin": "拉丁语 supportare = sub-（从下面）+ portare（搬、拿）。",
    "background": "",
    "analysis": "sup（从下面，sub- 在 p 前的写法）+ port（拿）：从下面托着。",
@@ -2806,7 +2819,8 @@
      ]
     }
    ],
-   "memo": "用力压(press)就是[v1|按]，[n2|印刷机]压出[n1|报刊]，老板还[v2|催促]",
+   "memo": "用力压(press)就是[v1|按]",
+   "chain": "[v1|按]下[n2|印刷机]，[n2|出版社]印书，[n1|新闻界][v2|催促]快点",
    "origin": "拉丁语 pressare（压），来自 premere 的过去分词 pressus。",
    "background": "",
    "analysis": "press（压）本身就是一个单词，也是 impress、express、compress 的词根。",
@@ -2908,6 +2922,7 @@
     }
    ],
    "memo": "话压(press)在(im)心上，就[v1|留下深刻印象]",
+   "chain": "给人[v1|留下深刻印象]，就会[v2|铭记]",
    "origin": "拉丁语 imprimere（压上、盖印）= in-（在…上）+ premere（压）。",
    "background": "",
    "analysis": "im（在…上，in- 在 p 前的写法）+ press（压）：压上去，留下印子。",
@@ -3082,7 +3097,8 @@
      "forms": []
     }
    ],
-   "memo": "把话向外(ex)压(press)出来[v1|表达]：要[a2|明确的]、[a1|特快的][n1|快递]，[d1|用快递]寄",
+   "memo": "把话向外(ex)压(press)出来，就是[v1|表达]",
+   "chain": "[v1|表达]要[a2|明确]；[a1|特快的][n1|快车]送[n1|快递]，就是[d1|用快递]寄",
    "origin": "拉丁语 exprimere（压出、表达）= ex-（向外）+ premere（压）。",
    "background": "",
    "analysis": "ex（向外）+ press（压）：把想法压出来，就是“表达”。",
@@ -3178,7 +3194,8 @@
      ]
     }
    ],
-   "memo": "把冰袋压(press)到一起(com)，[v1|压紧]了做[n1|敷布]",
+   "memo": "把冰袋压(press)到一起(com)，[v1|压紧]",
+   "chain": "把药[v1|压缩]成片，把布[v1|压紧]成[n1|敷布]",
    "origin": "拉丁语 comprimere = com-（一起）+ premere（压）。",
    "background": "",
    "analysis": "com（一起，con- 在 p 前的写法）+ press（压）：压到一起。",
@@ -3341,7 +3358,8 @@
      ]
     }
    ],
-   "memo": "带领(duct)大家一起(con)[v1|进行]，[n1|行为]得体，边[v2|导电]边[v3|指挥]",
+   "memo": "带领(duct)大家一起(con)[v1|进行]",
+   "chain": "[v3|指挥]乐队、[v1|进行]实验都看[n1|行为]；铜能[v2|传导]电",
    "origin": "拉丁语 conducere（带到一起）= con-（一起）+ ducere（引导）。",
    "background": "",
    "analysis": "con（一起）+ duct（引导）：带着一起走。",
@@ -3472,7 +3490,8 @@
      ]
     }
    ],
-   "memo": "向前(pro)带(duct)到人们面前的，是[n1|产品]，也是[n2|结果]",
+   "memo": "向前(pro)带(duct)到人们面前的，就是[n1|产品]",
+   "chain": "[n1|产品]是生产的[n2|结果]，[n3|乘积]是相乘的结果",
    "origin": "拉丁语 productus，来自 producere（带向前、生产）= pro-（向前）+ ducere（引导）。",
    "background": "英语里最早用作数学上的“乘积”。",
    "analysis": "pro（向前）+ duct（引导）：带到前面来的东西。",

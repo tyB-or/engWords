@@ -32,7 +32,7 @@ def _days(first, later, remaining):
     used = len(study.used_up(today))   # 今天已经用掉的名额
     reviewed = len(study.reviewed_words(today))
     known = tuple((r["due"] - today, r["s"], r["d"], r["last"] - today) for r in db.rows("""SELECT c.word, MIN(c.due) due, MIN(c.s) s, MAX(c.d) d, MAX(c.last) last FROM cards c
-                                     JOIN state t ON t.word=c.word WHERE t.status='learning' AND t.relearn IS NULL GROUP BY c.word""") if r["s"] is not None)
+                                     JOIN state t ON t.word=c.word WHERE c.kind='sense' AND t.status='learning' AND t.relearn IS NULL GROUP BY c.word""") if r["s"] is not None)
     need = lambda s: (s["new_per_day"], s["review_cap"], s["backlog_limit"])
     return _simulate(need(first), need(later), later["retention"], remaining, used, reviewed, known, len(study.relearn_words()))
 

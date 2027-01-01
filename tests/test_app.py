@@ -264,13 +264,27 @@ class Library(Base):
         self.assertEqual(db.value("SELECT COUNT(*) FROM words"), 28)
 
     def test_memo(self):
-        """助记：意思和部件都标对，每个词性都讲到，不太长。没有词根又只有一个意思的不写。"""
+        """词根助记和串记：意思和部件都标对，合起来每个词性都讲到，不太长。没有部件的只有串记。"""
         w = library.index.words["contract"]
         self.assertIn("(tract)", w["memo"])
+        self.assertNotIn("(", w["chain"])
         for memo in ("拉到一起(con)签[n1|合同]，钱包[v1|收缩]", "拉(tract)到一起(con)签[n1|合同]", "拉(tract)到一起(con)签[n9|合同]，[v1|收缩]",
                      "拉(tract)到一起(con)签[n1|合同，钱包[v1|收缩]", "拉(tract)到一起(con)签[n1|合同]，[v1|收缩]" + "很长" * 20):
             with self.assertRaises(library.BadLibrary):
-                library._check_memo(dict(w, memo=memo), "")
+                library._check_memo(dict(w, memo=memo, chain=None), "")
+        good = "拉(tract)到一起(con)，就是[v1|收缩]"
+        for memo, chain in ((good, None), (good, "[v1|收缩]"), (good, "[n9|合同]"), (good, "[n1|合同](con)"), (good, "[n1|合同]" + "很长" * 20), ("就是[v1|收缩]", "[n1|合同]")):
+            with self.assertRaises(library.BadLibrary):
+                library._check_memo(dict(w, memo=memo, chain=chain), "")
+        library._check_memo(dict(w, memo=good, chain="签[n1|合同]"), "")
+        whole = next(x for x in library.index.words.values() if not x.get("parts"))
+        with self.assertRaises(library.BadLibrary):             # 没有部件，不能有词根助记
+            library._check_memo(dict(whole, memo="就是[%s|这个]" % whole["senses"][0]["id"].split("#")[1]), "")
+
+    def test_every_word_with_several_meanings_has_a_chain(self):
+        """一个单词有两个以上的意思（分号隔开，或分属两个词性），就要有串记。"""
+        missing = [w["word"] for w in library.index.words.values() if not w.get("chain") and len([x for s in w["senses"] for x in re.sub("（[^（）]*）", "", s["zh"]).split("；")]) > 1]
+        self.assertEqual(missing, [])
 
     def test_also_a_verb_form(self):
         """“也是”要写全：动词在词库里，搭配里有这个单词。写错的词库不导入。"""
@@ -749,7 +763,7 @@ class NewWords(Base):
     def old(self, ses, phases, queue, **kw):
         """改成旧版留下的样子。"""
         s = study._load(ses["slot"])
-        for k in ("phase", "closed", "batch", "keep", "errs", "round", "slip"):
+        for k in ("phase", "closed", "batch", "keep", "errs", "round", "lean"):
             del s[k]
         s.update({"phases": phases, "queue": queue, "unknown": [], "unsure": [], "wrong": [], "tally": None, "stages": [], "main": 0, **kw})
         study._save(s)
@@ -884,12 +898,13 @@ class Review(Base):
         w, sense = ses["item"]["w"], ses["senses"][0]
         path, _ = self.group({("check", sense)}, ses)
         self.assertEqual([(s, r) for s, x, r in path if x == w],
-                         [("check", False), ("recall", False), ("check", True)])
-        self.assertEqual([p[0] for p in path], ["check"] * 28 + ["recall"] * 28 + ["check"])      # 拼写到期的都要默写，忘了的再辨义
+                         [("check", False), ("spell", True), ("check", True)])
+        self.assertEqual([p[0] for p in path], ["check"] * 28 + ["spell", "check"])      # 忘了的先拼写，再辨义；拼写不会到期
         c = self.cards(w)
         self.assertEqual(c[sense]["lapses"], 1)
         self.assertEqual(c[sense]["due"], settings.today() + c[sense]["ivl"])
         self.assertTrue(all(v["ivl"] > 2 for k, v in c.items() if k != sense and v["last"] == settings.today()))
+        self.assertNotEqual(c[w + "#spell"]["last"], settings.today())
 
     def test_goal_counts_each_word_once(self):
         self.everything()
@@ -897,29 +912,27 @@ class Review(Base):
         goal = study.overview()["review_goal"]
         self.assertEqual(goal, 28)
         ses = study.start()
-        for _ in range(5):                      # 自测过、默写还没做的词，不能算成两个
+        for _ in range(5):                      # 做到一半，目标不变
             ses = self.step(ses)["session"]
         o = study.overview()
         self.assertGreater(o["reviewed"], 0)
         self.assertEqual(o["review_goal"], goal)
 
     def test_rounds_go_on_until_nothing_is_wrong(self):
-        """第 1 轮辨义，之后每轮先默写、再辨义，只做上一轮没过的词。"""
+        """第 1 轮辨义，之后每轮先拼写、再辨义，只做还有意思不记得的词。拼写写错不多一轮，也不动排期。"""
         self.everything()
-        db.run("UPDATE cards SET due=due+50 WHERE kind='spell'")
         self.days(2)
         ses = study.start("review")
         a, b, c = self.words(ses, "review")[:3]
         ids = {w: [s["id"] for s in library.core_senses(w)] for w in (a, b, c)}
-        db.run("UPDATE cards SET due=? WHERE id=?", (settings.today(), c + "#spell"))
-        db.run("DELETE FROM sessions")              # 哪些词要默写，开始时就定了
-        ses = study.start("review")
-        self.assertLessEqual({a, b, c}, set(self.words(ses, "review")))
+        spell = {w: self.cards(w)[w + "#spell"] for w in (a, b, c)}
         n, seen, dones = ses["review"], [], []
-        wrong = {(1, "check", a), (1, "check", b), (2, "recall", a), (2, "recall", c), (2, "check", b), (3, "check", a), (4, "recall", a)}
+        wrong = {(1, "check", a), (1, "check", b), (2, "spell", a), (2, "spell", b), (2, "check", b), (3, "check", b)}
         while ses["item"]:
             it, lap = ses["item"], ses["round"]
             w, bad = it["w"], (lap, it["step"], it["w"]) in wrong
+            if lap == 2:
+                self.assertNotEqual(w, seen[-1][2])         # 刚做过的词不马上再来
             seen.append((lap, it["step"], w))
             dones.append(ses["track"][-1]["done"])
             if it["step"] == "check":
@@ -927,47 +940,53 @@ class Review(Base):
                     self.assertEqual(ses["senses"], ids[w][:1])             # 只考忘了的那个意思
                 ses = study.answer_check(ses["id"], ses["turn"], {i: not (bad and i == ids[w][0]) for i in ses["senses"]})["session"]
             else:
-                ses = study.answer_typed(ses["id"], ses["turn"], "zz" if bad else w)["session"]
+                r = study.answer_typed(ses["id"], ses["turn"], "zz" if bad else w)
+                self.assertEqual(r["result"]["ok"], not bad)
+                ses = r["session"]
             self.assertLess(len(seen), 100)
         laps = [(r, s, sorted(x[2] for x in seen if x[:2] == (r, s))) for r, s in dict.fromkeys(x[:2] for x in seen)]
-        self.assertEqual(laps[1:], [(2, "recall", sorted([a, b, c])), (2, "check", sorted([a, b])),
-                                    (3, "recall", sorted([a, b, c])), (3, "check", sorted([a, b])),
-                                    (4, "recall", [a]), (4, "check", [a]), (5, "recall", [a]), (5, "check", [a])])
+        self.assertEqual(laps[1:], [(2, "spell", sorted([a, b])), (2, "check", sorted([a, b])),
+                                    (3, "spell", [b]), (3, "check", [b]), (4, "spell", [b]), (4, "check", [b])])
         self.assertEqual((laps[0][:2], len(laps[0][2])), ((1, "check"), n))
         self.assertEqual(dones, sorted(dones))
-        cards = {w: self.cards(w) for w in (a, b, c)}
-        self.assertEqual([cards[w][w + "#spell"]["lapses"] for w in (a, b, c)], [1, 0, 1])      # 只按第一次默写算
-        self.assertEqual([cards[w][ids[w][0]]["lapses"] for w in (a, b, c)], [1, 1, 0])
-        self.assertEqual(db.value("SELECT COUNT(*) FROM log WHERE word=? AND step='recall' AND first=1 AND mode='review'", (a,)), 1)
+        self.assertEqual({w: self.cards(w)[w + "#spell"] for w in (a, b, c)}, spell)
+        self.assertEqual([self.cards(w)[ids[w][0]]["lapses"] for w in (a, b, c)], [1, 1, 0])        # 只按第 1 轮算
+        self.assertEqual(db.value("SELECT COUNT(*) FROM log WHERE step='spell' AND first=1 AND day=?", (settings.today(),)), 0)
         self.assertEqual(study.overview()["review_left"], 0)
+        rows = {(x["part"], x["step"]): x["n"] for x in stats.report()["stages"]}
+        self.assertEqual(rows, {("review", "check"): n, ("redo", "spell"): 2, ("redo", "check"): 2})
 
-    def test_later_recall_does_not_change_the_schedule(self):
-        """第 2 轮默写对了、辨义错，第 3 轮默写又错：拼写还按第一次算；看过的提示也不带到下一轮。"""
+    def test_spelling_in_review_can_be_fixed(self):
+        """复习的拼写写错，照样能按手误更正，接下来还是考那几个意思。"""
         self.everything()
         self.days(2)
         self.asked()
         settings.save({"review_cap": 1})
         ses = study.start("review")
-        w, ids = ses["item"]["w"], ses["senses"]
-        for lap in (1, 2):
-            if lap > 1:
-                ses = study.answer_typed(ses["id"], ses["turn"], w)["session"]
-            ses = study.answer_check(ses["id"], ses["turn"], dict.fromkeys(ses["senses"], False))["session"]
-        spell = self.cards(w)[w + "#spell"]
-        self.assertEqual((ses["round"], ses["item"]["step"], spell["last"]), (3, "recall", settings.today()))
-        study.peek(ses["id"], ses["turn"])
-        r = study.answer_typed(ses["id"], ses["turn"], w)
-        self.assertTrue(r["result"]["peeked"])
-        ses = study.answer_check(r["session"]["id"], r["session"]["turn"], dict.fromkeys(ids, True))["session"]
-        self.assertEqual((ses["round"], ses["item"]["step"], ses["peeked"]), (4, "recall", []))
+        w = ses["item"]["w"]
+        ses = study.answer_check(ses["id"], ses["turn"], dict.fromkeys(ses["senses"], False))["session"]
+        self.assertEqual((ses["round"], ses["item"]["step"], ses["item"]["redo"]), (2, "spell", True))
         r = study.answer_typed(ses["id"], ses["turn"], "zz")
-        r = study.slip(ses["id"], r["session"]["turn"])                        # 手误照样能更正
-        ses = study.answer_check(r["session"]["id"], r["session"]["turn"], dict.fromkeys(ids, True))["session"]
+        ses = study.slip(ses["id"], r["session"]["turn"])["session"]
+        self.assertEqual((ses["round"], ses["item"]["step"]), (2, "check"))
+        ses = study.answer_check(ses["id"], ses["turn"], dict.fromkeys(ses["senses"], True))["session"]
         self.assertIsNone(ses["item"])
-        self.assertEqual(self.cards(w)[w + "#spell"], spell)
+        self.assertNotEqual(self.cards(w)[w + "#spell"]["last"], settings.today())
+
+    def test_spelling_never_comes_due(self):
+        """只有拼写到期的词不进复习，不算待复习，也不算积压。"""
+        self.everything()
+        db.run("UPDATE cards SET due=due+50 WHERE kind='sense'")
+        self.days(9)
+        self.asked()
+        settings.save({"new_per_day": 0, "review_cap": 3, "backlog_limit": 0})
+        o = study.overview()
+        self.assertEqual((o["due"], o["review_left"], o["backlog"], study.relearn_words()), (0, 0, 0, []))
+        self.assertIsNone(study.start("review"))
+        self.assertTrue(all(r["due"] > 0 for r in stats.situation()["words"]))
 
     def test_old_review_goes_on_in_rounds(self):
-        """旧版做到一半的复习：考过的不再考，剩下的按轮次接着做。"""
+        """旧版做到一半的复习：考过的不再考，默写不做了，不记得的意思先拼写再考。"""
         self.everything()
         self.days(2)
         self.asked()
@@ -975,27 +994,49 @@ class Review(Base):
         study.start("review")
         first = study._load("review")
         a, b, c = first["review"]
+        ia = library.core_senses(a)[0]["id"]
         q = lambda step, *ws, redo=False: [{"w": w, "step": step, "redo": redo} for w in ws]
-        cases = [
-            (dict(phase="review:check", phases=["review:dictate", "review:recall"], queue=q("check", c), redo=[a], forgot={a: [a + "#x"]}, keep=[a, b, c]),
-             [(1, "check"), (2, "recall")]),
-            (dict(phase="review:check", phases=["review:dictate", "review:recall"], queue=q("follow", a, redo=True) + q("spell", a, redo=True), forgot={a: [library.core_senses(a)[0]["id"]]}, keep=[a, b, c]),
-             [(2, "recall"), (2, "check")]),
-            (dict(phase="review:dictate", phases=["review:recall"], queue=q("dictate", b, c), keep=[a, b, c]), [(2, "recall")]),
-            (dict(phase="review:recall", phases=[], queue=q("recall", c), redo=[b], closed=[a], keep=[a, b, c]), [(2, "recall"), (3, "recall")]),
-            (dict(phase="review:recall", phases=[], queue=q("spell", b, redo=True), closed=[a, c], keep=[a, b, c]), [(3, "recall")])]
-        for change, want in cases:
-            old = json.loads(json.dumps(dict(first, **change)))
-            del old["round"], old["slip"]
+        old = ["review:dictate", "review:recall"]
+        cases = [       # 前三种是分轮以前的，后面是分轮以后、还要默写的
+            (dict(phase="review:check", phases=old, queue=q("check", c), redo=[a], forgot={a: [ia]}), 0, [(1, "check", c), (2, "spell", a), (2, "check", a)]),
+            (dict(phase="review:check", phases=old, queue=q("follow", a, redo=True) + q("spell", a, redo=True), forgot={a: [ia]}), 0, [(2, "spell", a), (2, "check", a)]),
+            (dict(phase="review:dictate", phases=["review:recall"], queue=q("dictate", b, c)), 0, []),
+            (dict(phase="review:check", phases=[], queue=q("check", c), forgot={a: [ia]}, round=1, slip=[]), 1, [(1, "check", c), (2, "spell", a), (2, "check", a)]),
+            (dict(phase="review:recall", phases=[], queue=q("recall", a, b), forgot={a: [ia]}, round=2, slip=[c]), 1, [(2, "spell", a), (2, "check", a)]),
+            (dict(phase="review:recall", phases=[], queue=q("recall", b), forgot={a: [ia]}, round=2, slip=[]), 1, [(2, "check", a)]),
+            (dict(phase="review:check", phases=[], queue=q("check", a, redo=True), forgot={a: [ia]}, round=3, slip=[b]), 1, [(3, "check", a)]),
+            (dict(phase="review:recall", phases=[], queue=q("recall", b, c, redo=True), closed=[a], round=3, slip=[]), 1, [])]
+        for change, laps, want in cases:
+            old = json.loads(json.dumps(dict(first, keep=[a, b, c], **change)))
+            del old["lean"]
+            if not laps:
+                del old["round"]
             study._save(old)
-            ses, seen = study.start("review"), []
-            self.assertEqual((ses["id"], ses["item"]), (first["id"], study.start("review")["item"]))
-            self.assertNotEqual(ses["turn"], old["turn"])
+            ses, seen = study.view(study._load("review")), []
+            self.assertEqual(ses["item"], study.view(study._load("review"))["item"])
+            self.assertEqual(ses["id"], first["id"])
             while ses["item"] and len(seen) < 30:
-                seen.append((ses["round"], ses["item"]["step"]))
+                seen.append((ses["round"], ses["item"]["step"], ses["item"]["w"]))
                 ses = self.step(ses)["session"]
-            self.assertEqual(list(dict.fromkeys(seen))[:len(want)], want)
-            self.assertIsNone(ses["item"])
+            self.assertEqual(seen, want, change)
+
+    def test_old_round_drops_spelling_only_words(self):
+        """旧版的一轮里只有拼写到期的词，复习时不再出现；新词还没学完的一轮也一样。"""
+        self.everything()
+        self.days(2)
+        self.asked()
+        study.start("review")
+        old = study._load("review")
+        w = old["review"][0]
+        db.run("UPDATE cards SET due=due+50 WHERE word=? AND kind='sense'", (w,))
+        old["queue"] = [i for i in old["queue"] if i["w"] != w]
+        old.update(keep=list(old["review"]), slip=[])
+        del old["lean"]
+        study._save(old)
+        ses = study.view(study._load("review"))
+        self.assertNotIn(w, self.words(ses))
+        path, _ = self.group(ses=ses)
+        self.assertEqual({p[0] for p in path}, {"check"})
 
     def test_peeking_in_check_means_unknown(self):
         self.everything()
@@ -1008,22 +1049,12 @@ class Review(Base):
         self.assertEqual(self.cards(w)[sense]["lapses"], 1)
         self.assertIn(w, study._load("main")["forgot"])
 
-    def test_unknown_word_is_written_too(self):
+    def test_unknown_word_is_spelled_too(self):
         self.everything()
         w = "contract"
-        db.run("UPDATE cards SET due=due+50 WHERE kind='spell'")
         self.days(2)
         path, _ = self.group({("check", w + "#n1")})
-        self.assertEqual(path[-2:], [("recall", w, False), ("check", w, True)])
-        self.assertNotEqual(self.cards(w)[w + "#spell"]["last"], settings.today())      # 拼写没到期又写对，不动
-
-    def test_wrong_spelling_counts_even_if_not_due(self):
-        self.everything()
-        db.run("UPDATE cards SET due=due+50 WHERE id='contract#spell'")
-        self.days(2)
-        self.group({("check", "contract#n1"), ("recall", "contract")})
-        c = self.cards("contract")["contract#spell"]
-        self.assertEqual((c["last"], c["lapses"], c["ivl"]), (settings.today(), 1, 1))
+        self.assertEqual(path[-2:], [("spell", w, True), ("check", w, True)])
 
     def test_new_words_then_review(self):
         settings.save({"new_per_day": 4})
@@ -1033,27 +1064,24 @@ class Review(Base):
         self.assertEqual((ses["new"], ses["review"]), (4, 4))
         path, _ = self.group(ses=ses)
         self.assertEqual([p[0] for p in path[:12]], ["follow"] * 4 + ["spell"] * 4 + ["dictate"] * 4)
-        self.assertEqual([p[0] for p in path[12:]], ["recall"] * 4 + ["check"] * 8 + ["recall"] * 4)
+        self.assertEqual([p[0] for p in path[12:]], ["recall"] * 4 + ["check"] * 8)
 
     def test_review_bar(self):
-        """复习各轮合成一条：只考意思的词辨义通过就算；要写的到默写通过才算。"""
+        """复习各轮合成一条：意思都记得才算过关；拼写写对不算，写错也不退回去。"""
         self.everything()
-        db.run("UPDATE cards SET due=due+50 WHERE kind='spell'")
-        words = library.index.order[:4]
-        db.run("UPDATE cards SET due=due-50 WHERE kind='spell' AND word IN (?,?,?,?)", tuple(words))
         self.days(2)
         settings.save({"new_per_day": 0, "review_cap": 0})
         ses = study.start()
         self.assertEqual(ses["review"], 28)
-        bad = next(w for w in self.words(ses, "review") if w not in words)
-        wrong, bars, at = {("check", s["id"]) for s in library.core_senses(bad)} , {}, []
+        bad = self.words(ses, "review")[:2]
+        wrong, bars, at = {("check", s["id"]) for w in bad for s in library.core_senses(w)}, {}, []
         while ses["item"]:
             it = ses["item"]
             bars.setdefault((it["step"], it["redo"]), self.bar(ses, "review")[:4])
             at.append(ses["track"][-1]["done"])
             ses = self.step(ses, wrong)["session"]
-        done = round(23 / 28 * 100)
-        self.assertEqual(bars, {("check", False): (0, 0, 0, 28), ("recall", False): (done, 0, 0, 5), ("check", True): (96, 0, 0, 1)})
+        done = round(26 / 28 * 100)
+        self.assertEqual(bars, {("check", False): (0, 0, 0, 28), ("spell", True): (done, 0, 0, 2), ("check", True): (done, 0, 0, 2)})
         self.assertEqual(at, sorted(at))
 
     def test_review_is_three_times_the_new_words(self):
@@ -1247,13 +1275,17 @@ class Review(Base):
         settings.save({"new_per_day": 3, "review_cap": 2})
         w = self.words(study.start())[0]
         self.group({("recall", w)})
-        db.run("UPDATE cards SET due=due+9 WHERE word=? AND kind='sense'", (w,))
-        self.assertEqual((self.group(ses=study.drill("recall")), study.overview()["reviewed"])[1], 0)       # 没到期
-        db.run("UPDATE cards SET due=due+9 WHERE word!=?", (w,))
+        i = library.core_senses(w)[0]["id"]
+        self.days(1)
+        self.group({("check", i)}, study.start("review"))
+        db.run("UPDATE cards SET due=due+9")
         self.days(2)
         self.asked()
-        self.assertIn(w, study.due_words(settings.today()))
-        self.group({("recall", w)}, study.drill("recall"))
+        self.group(ses=study.drill("check"))
+        self.assertEqual(study.overview()["reviewed"], 0)         # 没到期
+        self.days(1)
+        db.run("UPDATE cards SET due=? WHERE id=?", (settings.today(), i))
+        self.group({("check", i)}, study.drill("check"))
         self.assertEqual((study.overview()["reviewed"], study.overview()["review_goal"]), (1, 1))
         self.assertNotIn(w, study.due_words(settings.today()))
         self.days(1)
@@ -1341,7 +1373,8 @@ class Review(Base):
         self.everything()
         db.run("UPDATE cards SET ivl=21 WHERE word='bulk'")
         db.run("UPDATE cards SET ivl=21 WHERE word='tilt' AND kind='sense'")
-        self.assertEqual((study.levels()["bulk"], study.levels()["tilt"]), ("known", "learning"))
+        db.run("UPDATE cards SET ivl=21 WHERE word='contract' AND id != 'contract#n1'")
+        self.assertEqual([study.levels()[w] for w in ("bulk", "tilt", "contract")], ["known", "known", "learning"])        # 只看意思，不看拼写
 
     def test_mark_known_leaves_the_group(self):
         ses = study.start()
@@ -1373,7 +1406,7 @@ class Yesterday(Base):
         self.assertFalse(stats.goal_met(o))
         before, ses, asked = {w: self.cards(w) for w in words}, study.start("review"), {}
         while ses["item"]:
-            self.assertEqual(ses["item"]["step"], "check")          # 都记得、拼写没到期，就不用写
+            self.assertEqual(ses["item"]["step"], "check")          # 都记得就不用写
             asked[ses["item"]["w"]] = set(ses["senses"])
             ses = self.step(ses)["session"]
         self.assertEqual(asked, {w: {x["id"] for x in library.core_senses(w)} for w in words})
@@ -1395,7 +1428,7 @@ class Yesterday(Base):
         self.days(1)
         i = library.core_senses(words[0])[0]["id"]
         path, _ = self.group({("check", i)}, study.start("review"))
-        self.assertEqual([p[0] for p in path], ["check"] * 7 + ["recall", "check"])
+        self.assertEqual([p[0] for p in path], ["check"] * 7 + ["spell", "check"])
         self.assertEqual(self.cards(words[0])[i]["lapses"], 1)
 
     def test_after_a_break(self):
@@ -1465,7 +1498,7 @@ class Yesterday(Base):
         for w, i in due:
             self.assertTrue(study.phone_answer(i, w != words[0])["counted"])
         self.assertEqual(study.phone_due(), [])
-        self.assertEqual(set(study.due_today(settings.today())), {words[0]})     # 不记得的还要在电脑上写
+        self.assertEqual(set(study.due_today(settings.today())), {words[0]})     # 不记得的还要在电脑上拼写、再考
 
 
 class Past(Base):
@@ -1642,9 +1675,10 @@ class Pick(Base):
         before = self.cards(w)
         ses = study.pick([w])
         path, _ = self.group(ses=ses)
-        self.assertEqual([p[0] for p in path], ["check", "recall"])
-        after = self.cards(w)
-        self.assertTrue(all(after[k]["due"] > before[k]["due"] and after[k]["last"] == settings.today() for k in before))
+        self.assertEqual([p[0] for p in path], ["check"])
+        after, spell = self.cards(w), w + "#spell"
+        self.assertEqual(after[spell], before[spell])       # 只考意思，拼写不动
+        self.assertTrue(all(after[k]["due"] > before[k]["due"] and after[k]["last"] == settings.today() for k in before if k != spell))
         self.assertEqual({r[0] for r in db.rows("SELECT mode FROM log WHERE day=? AND word=?", (settings.today(), w))}, {"pick"})
         self.assertNotIn(w, study.reviewed_words(settings.today()))
         self.group(ses=study.pick([w]))                     # 当天再来一遍，不再往后推
@@ -1655,13 +1689,16 @@ class Pick(Base):
         for _ in range(3):
             self.days(2)
             self.everything()
-        w = max(words, key=lambda w: self.cards(w)[w + "#spell"]["ivl"])
+        first = lambda w: library.core_senses(w)[0]["id"]
+        w = max(words, key=lambda w: self.cards(w)[first(w)]["ivl"])
         self.days(1)
-        due = self.cards(w)[w + "#spell"]["due"]
-        path, _ = self.group({("recall", w)}, study.pick([w]))
-        self.assertEqual([p[0] for p in path], ["check", "recall", "recall"])
-        self.assertLess(self.cards(w)[w + "#spell"]["ivl"], due - settings.today() + 10)
-        self.assertEqual(self.cards(w)[w + "#spell"]["lapses"], 1)
+        before = self.cards(w)[first(w)]
+        self.assertGreater(before["due"], settings.today())
+        path, _ = self.group({("check", first(w))}, study.pick([w]))
+        self.assertEqual([p[0] for p in path], ["check", "spell", "check"])
+        now = self.cards(w)[first(w)]
+        self.assertLess(now["ivl"], before["ivl"])
+        self.assertEqual(now["lapses"], before["lapses"] + 1)
 
     def test_due_words_count_as_todays_review(self):
         words = self.learn()
@@ -1692,7 +1729,7 @@ class Pick(Base):
         ses = study.pick(words[:4])
         ses = self.step(ses)["session"]
         study.start()                                       # 去做别的，再回来
-        self.assertEqual(study.choices()["open"]["pick"], {"of": 4, "left": 4})
+        self.assertEqual(study.choices()["open"]["pick"], {"of": 4, "left": 3})
         again = study.pick()
         self.assertEqual((again["id"], again["item"]), (ses["id"], ses["item"]))
         self.assertEqual(study.pick(words[:2])["review"], 2)
@@ -1912,7 +1949,7 @@ class Stats(Base):
             self.assertEqual((r["ok"], r["n"]), (sum(i[0] for i in log), len(log)))
             self.assertEqual(r["ago"], day - db.value("SELECT MAX(day) FROM log WHERE word=?", (x,)))
             cards = db.rows("SELECT * FROM cards WHERE word=?", (x,))
-            self.assertEqual(r["due"], min(c["due"] for c in cards) - day)
+            self.assertEqual(r["due"], min(c["due"] for c in cards if c["kind"] == "sense") - day)
             self.assertEqual(r["lapses"], sum(c["lapses"] for c in cards))
             self.assertEqual([i["lapses"] for i in stats.records(x)["items"]], [next(c["lapses"] for c in cards if c["id"] == i) for i in library.card_ids(x)])
         self.assertEqual({x for x, r in rows.items() if r["due"] <= 0}, set(study.due_words(day)))

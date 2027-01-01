@@ -1,4 +1,4 @@
-// 学习页的单词卡片。从上到下：单词、音标、拆分、助记、词性和意思、派生词、搭配。写字母也在单词的位置。
+// 学习页的单词卡片。从上到下：单词、音标、拆分、词根助记、串记、词性和意思、派生词、搭配。写字母也在单词的位置。
 import { h, key } from './dom.js';
 import { alsoOf, cells, phraseOf, info, sensesOf, kin, KIND, speaker } from './word.js';
 import { prefs } from './sound.js';
@@ -40,12 +40,12 @@ export function studyCard(w, step, { drill = {}, marks = [], ids } = {}) {
   const split = slots.length > 0 && part('split', '', slots.map((s, i) => [i > 0 && h('span', { class: 'plus' }, '+'),
     h('span', { title: KIND[s.kind] }, h('b', { lang: 'en' }, hide ? BLANK : s.form), ' ', used(s).join('、'))]));
 
-  // 助记：一句话串起部件和意思。[n1|合同] 是这个意思的说法，和下面同一种颜色；(tract) 是部件，做题时挖空
+  // 词根助记讲部件怎么变成意思，串记把几个意思串起来。[n1|合同] 是这个意思的说法，和下面同一种颜色；(tract) 是部件，做题时挖空
   const tint = id => (senses.find(s => s.id === w.word + '#' + id) || {}).color;
-  const memo = w.memo && part('memo', '', w.memo.split(/(\[\w+\|[^\]]+\]|\([^)]+\))/).map(t => {
+  const memo = [['词根助记：', w.memo], ['串记：', w.chain]].map(([name, text]) => text && part('memo', '', h('span', { class: 'mk' }, name), text.split(/(\[\w+\|[^\]]+\]|\([^)]+\))/).map(t => {
     const m = /^\[(\w+)\|(.+)\]$/.exec(t);
     return m ? h('b', { style: { '--c': tint(m[1]) } }, m[2]) : t[0] === '(' ? h('i', { lang: 'en' }, `（${hide ? BLANK : t.slice(1, -1)}）`) : t;
-  }));
+  })));
 
   // 词性和意思：全部意思排一行，一种颜色对应下面的一行搭配
   const chips = senses.map(s => h('span', { class: 'mean' + (s.asked ? '' : ' later'), 'data-id': s.id, style: { '--c': s.color } }, h('span', { class: 'in' }, h('i', null, s.pos), ' ', say(s.zh)),
